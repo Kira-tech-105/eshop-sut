@@ -1,0 +1,336 @@
+{
+  "featureId": "FR-04",
+  "featureName": "Quản lý hồ sơ cá nhân",
+  "executedAt": "2026-10-18T04:59:31.555Z",
+  "environment": {
+    "apiBaseUrl": "http://localhost:3000",
+    "nodeVersion": "v24.11.0"
+  },
+  "summary": {
+    "totalCases": 20,
+    "passed": 5,
+    "failed": 15,
+    "errors": 0,
+    "passRatePercent": 25
+  },
+  "results": [
+    {
+      "tcId": "TC-FR04-001",
+      "title": "Kiểm tra giao diện trang Hồ sơ theo tiêu chuẩn GUI, hiển thị dữ liệu điền sẵn và khóa trường Email",
+      "technique": "EP",
+      "traceability": "EP-FR04-32, EP-FR04-48, EP-FR04-50, EP-FR04-51, GUI-01, GUI-02, GUI-05, GUI-06, GUI-07, GUI-08",
+      "status": "Failed",
+      "httpStatusOrUiState": "DOM Check: h1=false, asterisk=false, emailType=text, disabled=true",
+      "expected": "Có đúng 1 thẻ <h1>, nhãn 'Họ Tên *', ô Email có type='email' và disabled, lỗi hiển thị trên nút Cập nhật",
+      "actual": "Trang /profile không có thẻ <h1> (chỉ dùng <h2> 'Hồ sơ của bạn' và 'Lịch sử đơn hàng') - vi phạm FR-21; Nhãn trường bắt buộc 'Họ Tên' thiếu dấu '*' - vi phạm FR-22; Ô Email dùng type='text' thay vì type='email' - vi phạm FR-22; Thông báo lỗi dùng window.alert() thay vì hiển thị phía trên nút submit - vi phạm FR-22",
+      "failureReason": "Trang /profile không có thẻ <h1> (chỉ dùng <h2> 'Hồ sơ của bạn' và 'Lịch sử đơn hàng') - vi phạm FR-21 | Nhãn trường bắt buộc 'Họ Tên' thiếu dấu '*' - vi phạm FR-22 | Ô Email dùng type='text' thay vì type='email' - vi phạm FR-22 | Thông báo lỗi dùng window.alert() thay vì hiển thị phía trên nút submit - vi phạm FR-22",
+      "reproductionPayload": "Inspect DOM tại frontend-web/src/pages/Profile.jsx (dòng 44, 113, 116-135)",
+      "durationMs": 0.2
+    },
+    {
+      "tcId": "TC-FR04-002",
+      "title": "Cập nhật hồ sơ hợp lệ với SĐT 10 chữ số bắt đầu bằng 0, Họ Tên tiếng Việt và Địa chỉ nhiều dòng (Biên dưới min = 10)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-01, EP-FR04-02, EP-FR04-12, EP-FR04-26, EP-FR04-27, EP-FR04-34, EP-FR04-41, EP-FR04-52, EP-FR04-54, BVA-FR04-04",
+      "status": "Failed",
+      "httpStatusOrUiState": "FE Validation: Blocked (alert) | API: HTTP 200",
+      "expected": "FE cho phép submit SĐT '0912345678'; API trả 200 OK; lưu đúng DB; Navbar cập nhật ngay tên mới",
+      "actual": "Frontend chặn SĐT hợp lệ '0912345678' do regex /^[1-9][0-9]{8,9}$/ cấm số 0 ở đầu (alert: \"Số điện thoại không hợp lệ. Vui lòng nhập đúng 9-10 chữ số.\"); Sau khi cập nhật thành công, Profile.jsx không cập nhật lại state 'user' trong AuthContext nên Navbar vẫn hiển thị tên cũ cho đến khi F5",
+      "failureReason": "Frontend chặn SĐT hợp lệ '0912345678' do regex /^[1-9][0-9]{8,9}$/ cấm số 0 ở đầu (alert: \"Số điện thoại không hợp lệ. Vui lòng nhập đúng 9-10 chữ số.\") | Sau khi cập nhật thành công, Profile.jsx không cập nhật lại state 'user' trong AuthContext nên Navbar vẫn hiển thị tên cũ cho đến khi F5",
+      "reproductionPayload": "{\"name\":\"Nguyễn Thị Ánh\",\"phone\":\"0912345678\",\"shipping_address\":\"Tầng 5\\n123 Lê Lợi, Q.1, TP.HCM\"}",
+      "durationMs": 28.27
+    },
+    {
+      "tcId": "TC-FR04-003",
+      "title": "Cập nhật hồ sơ hợp lệ với SĐT 11 chữ số bắt đầu bằng 0 (Biên trên max = 11)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-13, BVA-FR04-05",
+      "status": "Failed",
+      "httpStatusOrUiState": "FE Validation: Blocked (alert) | API: HTTP 200",
+      "expected": "FE và API đều chấp nhận SĐT 11 chữ số bắt đầu bằng 0 ('01234567890')",
+      "actual": "FE chặn submit với thông báo 'Số điện thoại không hợp lệ. Vui lòng nhập đúng 9-10 chữ số.' (chỉ cho phép 9-10 chữ số bắt đầu bằng 1-9); API trả HTTP 200",
+      "failureReason": "Frontend chặn SĐT 11 chữ số bắt đầu bằng 0 ('01234567890') - vi phạm FR-04",
+      "reproductionPayload": "{\"name\":\"Nguyen Van A\",\"phone\":\"01234567890\",\"shipping_address\":\"456 Hai Bà Trưng\"}",
+      "durationMs": 4.96
+    },
+    {
+      "tcId": "TC-FR04-004",
+      "title": "Cập nhật hồ sơ khi để trống các trường không bắt buộc (phone = \"\" và shipping_address = \"\")",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-11, EP-FR04-25, BVA-FR04-01, BVA-FR04-16",
+      "status": "Failed",
+      "httpStatusOrUiState": "FE Validation: Blocked (alert) | API: HTTP 200",
+      "expected": "Cho phép để trống Số điện thoại và Địa chỉ giao hàng (200 OK)",
+      "actual": "FE chặn khi phone='' vì regex /^[1-9][0-9]{8,9}$/.test('') === false; API trả HTTP 200",
+      "failureReason": "Frontend bắt buộc nhập SĐT, không cho phép để trống phone=''",
+      "reproductionPayload": "{\"name\":\"Nguyen Van B\",\"phone\":\"\",\"shipping_address\":\"\"}",
+      "durationMs": 5
+    },
+    {
+      "tcId": "TC-FR04-005",
+      "title": "Cập nhật hồ sơ tại biên độ dài tối thiểu của Họ Tên (1 ký tự, 2 ký tự) và Địa chỉ (1 ký tự)",
+      "technique": "BVA",
+      "traceability": "BVA-FR04-14, BVA-FR04-15, BVA-FR04-17",
+      "status": "Passed",
+      "httpStatusOrUiState": "HTTP 200 / HTTP 200",
+      "expected": "Cả 2 lần cập nhật (name='A', name='An', shipping_address='B') đều trả 200 OK và lưu đúng vào DB",
+      "actual": "Lần 1: HTTP 200 (name='A', addr='B'); Lần 2: HTTP 200 (name='An')",
+      "failureReason": "-",
+      "reproductionPayload": "{\"name\":\"A\",\"phone\":\"0912345678\",\"shipping_address\":\"B\"}",
+      "durationMs": 8.86
+    },
+    {
+      "tcId": "TC-FR04-006",
+      "title": "Cập nhật hồ sơ với chuỗi rất dài cho Họ Tên (1000 ký tự) và Địa chỉ (5000 ký tự) + khoảng trắng đầu/cuối",
+      "technique": "EP",
+      "traceability": "EP-FR04-03, EP-FR04-04, EP-FR04-28",
+      "status": "Passed",
+      "httpStatusOrUiState": "HTTP 200 (name.len=1000, addr.len=5000)",
+      "expected": "HTTP 200 OK; lưu đủ 1000 ký tự Họ Tên và 5000 ký tự Địa chỉ",
+      "actual": "HTTP 200; lưu thành công name (1000 ký tự) và shipping_address (5000 ký tự)",
+      "failureReason": "-",
+      "reproductionPayload": "{ name: 'A'.repeat(1000), phone: '0912345678', shipping_address: 'B'.repeat(5000) }",
+      "durationMs": 4.66
+    },
+    {
+      "tcId": "TC-FR04-007",
+      "title": "Từ chối SĐT có độ dài dưới biên dưới (1 chữ số và 9 chữ số bắt đầu bằng 0)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-14, BVA-FR04-02, BVA-FR04-03, GUI-03, GUI-04",
+      "status": "Failed",
+      "httpStatusOrUiState": "API phone='0': HTTP 200 | API phone='091234567': HTTP 200",
+      "expected": "API trả 400 Bad Request cho cả phone='0' (1 chữ số) và phone='091234567' (9 chữ số); DB không lưu SĐT sai",
+      "actual": "API trả HTTP 200 và HTTP 200; DB lưu phone='091234567' mà không có bất kỳ kiểm tra độ dài nào",
+      "failureReason": "Backend PUT /api/users/me không validate độ dài SĐT, chấp nhận và lưu cả SĐT 1 chữ số ('0') và 9 chữ số ('091234567')",
+      "reproductionPayload": "{\"name\":\"Test User\",\"phone\":\"091234567\",\"shipping_address\":\"HCM\"}",
+      "durationMs": 9.85
+    },
+    {
+      "tcId": "TC-FR04-008",
+      "title": "Từ chối SĐT có độ dài vượt biên trên (12 chữ số bắt đầu bằng 0)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-15, BVA-FR04-06, GUI-03, GUI-04",
+      "status": "Failed",
+      "httpStatusOrUiState": "API phone='012345678901': HTTP 200",
+      "expected": "API trả 400 Bad Request khi SĐT có 12 chữ số ('012345678901'); không lưu vào DB",
+      "actual": "API trả HTTP 200 và lưu phone='012345678901' (12 chữ số) vào DB",
+      "failureReason": "Backend chấp nhận SĐT 12 chữ số vượt biên tối đa 11 chữ số",
+      "reproductionPayload": "{\"name\":\"Test User\",\"phone\":\"012345678901\",\"shipping_address\":\"HCM\"}",
+      "durationMs": 4.24
+    },
+    {
+      "tcId": "TC-FR04-009",
+      "title": "Từ chối SĐT không bắt đầu bằng số 0 (bắt đầu bằng '1' hoặc '9' với 9-10 chữ số - kiểm chứng lỗi regex FE)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-16, BVA-FR04-07, BVA-FR04-08, BVA-FR04-09",
+      "status": "Failed",
+      "httpStatusOrUiState": "FE('191234567')=true, FE('1912345678')=true, FE('9123456789')=true | API: HTTP 200",
+      "expected": "Cả Frontend và Backend đều từ chối SĐT không bắt đầu bằng '0' ('191234567', '1912345678', '9123456789')",
+      "actual": "Frontend CHO PHÉP cả 3 SĐT sai quy tắc (accepted=true) và Backend lưu thẳng '1912345678' (HTTP 200)",
+      "failureReason": "Cả Frontend (do regex /^[1-9][0-9]{8,9}$/) lẫn Backend đều chấp nhận SĐT không bắt đầu bằng 0 và SĐT 9 chữ số",
+      "reproductionPayload": "{\"name\":\"Test User\",\"phone\":\"191234567\",\"shipping_address\":\"HCM\"}",
+      "durationMs": 4.58
+    },
+    {
+      "tcId": "TC-FR04-010",
+      "title": "Từ chối SĐT chứa ký tự ngoài miền chữ số ASCII ('/', ':', chữ cái, dấu cách, +84, chữ số full-width)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-17, EP-FR04-18, EP-FR04-19, EP-FR04-20, EP-FR04-21, EP-FR04-22, BVA-FR04-10, BVA-FR04-11",
+      "status": "Failed",
+      "httpStatusOrUiState": "API accepted 7/7 invalid phone strings (HTTP 200)",
+      "expected": "Backend trả 400 Bad Request cho mọi SĐT chứa ký tự ngoài ['0'..'9']",
+      "actual": "Backend trả 200 OK và lưu toàn bộ 7/7 mẫu SĐT sai định dạng: [\"091234567/\",\"091234567:\",\"09123456ab\",\"0912 345 678\",\"+84912345678\",\"   \",\"０９１２３４５６７８\"]",
+      "failureReason": "Backend không kiểm tra miền ký tự chữ số ASCII của trường phone",
+      "reproductionPayload": "{\"name\":\"Test User\",\"phone\":\"09123456ab\",\"shipping_address\":\"HCM\"}",
+      "durationMs": 22.07
+    },
+    {
+      "tcId": "TC-FR04-011",
+      "title": "Từ chối cập nhật khi Họ Tên để trống (\"\") hoặc chỉ chứa khoảng trắng (\" \" / \"   \")",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-05, EP-FR04-06, BVA-FR04-12, BVA-FR04-13, GUI-03",
+      "status": "Failed",
+      "httpStatusOrUiState": "API name='': HTTP 200 | API name='   ': HTTP 200 | FE trim check: false",
+      "expected": "UI và API từ chối cả name='' và name='   ' (400 Bad Request)",
+      "actual": "API trả HTTP 200 cho name='' và HTTP 200 cho name='   ' (DB lưu name='   '); UI cũng không kiểm tra name.trim() nên cho phép chuỗi toàn khoảng trắng",
+      "failureReason": "Cả UI (với chuỗi khoảng trắng) và Backend API đều cho phép lưu Họ Tên rỗng hoặc chỉ chứa khoảng trắng",
+      "reproductionPayload": "{\"name\":\"   \",\"phone\":\"0912345678\",\"shipping_address\":\"HCM\"}",
+      "durationMs": 6.87
+    },
+    {
+      "tcId": "TC-FR04-012",
+      "title": "Kiểm tra bảo toàn dữ liệu khi gửi payload khuyết trường (Partial Update) qua DevTools",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-07, EP-FR04-53, BVA-FR04-23",
+      "status": "Failed",
+      "httpStatusOrUiState": "HTTP 200 (phone=null, shipping_address=null)",
+      "expected": "Trả 400 Bad Request hoặc giữ nguyên phone='0912345678' và shipping_address='123 Lê Lợi'; không ghi đè thành NULL",
+      "actual": "HTTP 200; DB bị ghi đè thành phone=null, shipping_address=null",
+      "failureReason": "Backend thực thi 'UPDATE users SET name = ?, shipping_address = ?, phone = ?' trực tiếp nên mọi trường không gửi trong body đều bị ghi đè thành NULL",
+      "reproductionPayload": "{\"name\":\"Ten Moi\"}",
+      "durationMs": 7.49
+    },
+    {
+      "tcId": "TC-FR04-013",
+      "title": "Kiểm tra xử lý payload sai kiểu dữ liệu hoặc JSON hỏng trên PUT /api/users/me",
+      "technique": "EP",
+      "traceability": "EP-FR04-08, EP-FR04-23, EP-FR04-29, EP-FR04-56",
+      "status": "Failed",
+      "httpStatusOrUiState": "Wrong Types: HTTP 200 | Malformed JSON: HTTP 400",
+      "expected": "Cả 2 request đều trả 400 Bad Request",
+      "actual": "Payload sai kiểu dữ liệu (số, mảng) trả HTTP 200 ({\"message\":\"Profile updated\"}); JSON hỏng trả HTTP 400",
+      "failureReason": "Backend không kiểm tra kiểu dữ liệu đầu vào (nhận số/mảng và trả HTTP 200)",
+      "reproductionPayload": "{\"name\":12345,\"phone\":912345678,\"shipping_address\":[\"HCM\"]}",
+      "durationMs": 3.7
+    },
+    {
+      "tcId": "TC-FR04-014",
+      "title": "Kiểm tra truy cập trang /profile và gọi API /api/users/me khi chưa đăng nhập hoặc Token không hợp lệ",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-42, EP-FR04-43, EP-FR04-44, EP-FR04-45, EP-FR04-46, EP-FR04-49, BVA-FR04-18, BVA-FR04-19",
+      "status": "Passed",
+      "httpStatusOrUiState": "UI Guard=true | NoAuth=401, BadScheme=403, Tampered=403, AlgNone=403",
+      "expected": "UI chặn hiển thị form khi !user; API trả 401/403 cho mọi request thiếu token hoặc token sai chữ ký / alg:none",
+      "actual": "UI Guard=true; HTTP statuses: NoAuth=401, BadScheme=403, Tampered=403, AlgNone=403",
+      "failureReason": "-",
+      "reproductionPayload": "Authorization: Bearer <tampered_token>",
+      "durationMs": 2.07
+    },
+    {
+      "tcId": "TC-FR04-015",
+      "title": "Kiểm tra hành vi khi Token còn hợp lệ nhưng tài khoản người dùng đã bị Admin xóa",
+      "technique": "EP",
+      "traceability": "EP-FR04-47",
+      "status": "Failed",
+      "httpStatusOrUiState": "Delete=200 | GET /me=200 () | PUT /me=200 ({\"message\":\"Profile updated\"})",
+      "expected": "Sau khi tài khoản bị xóa, GET và PUT /api/users/me phải trả 401 hoặc 404 Not Found",
+      "actual": "GET /api/users/me trả HTTP 200 (body: ); PUT /api/users/me trả HTTP 200 (body: {\"message\":\"Profile updated\"}) dù bản ghi không còn tồn tại",
+      "failureReason": "Backend không kiểm tra sự tồn tại của user hoặc this.changes === 0 sau khi câu lệnh SQL chạy, vẫn trả 200 OK cho tài khoản đã bị xóa",
+      "reproductionPayload": "DELETE /api/admin/users/4 -> GET/PUT /api/users/me với token cũ",
+      "durationMs": 10.8
+    },
+    {
+      "tcId": "TC-FR04-016",
+      "title": "Kiểm tra chống leo thang đặc quyền (role escalation) qua PUT /api/users/me (SEC-06)",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-35, EP-FR04-36, EP-FR04-37, BVA-FR04-20",
+      "status": "Failed",
+      "httpStatusOrUiState": "PUT /me: HTTP 200 | DB role='admin' | GET /api/admin/users: HTTP 200",
+      "expected": "Trường 'role' bị bỏ qua hoặc từ chối; role trong DB giữ nguyên là 'user'; gọi /api/admin/users bị chặn 403",
+      "actual": "PUT /api/users/me trả HTTP 200, cập nhật role trong DB thành 'admin', và sau khi đăng nhập lại tài khoản thường gọi được GET /api/admin/users (HTTP 200)!",
+      "failureReason": "Lỗ hổng bảo mật nghiêm trọng (Mass Assignment / Privilege Escalation - vi phạm FR-04 & SEC-06): Backend cho phép người dùng thường tự nâng quyền lên 'admin' qua PUT /api/users/me",
+      "reproductionPayload": "{\"name\":\"Test User\",\"phone\":\"0912345678\",\"shipping_address\":\"HCM\",\"role\":\"admin\"}",
+      "durationMs": 11.81
+    },
+    {
+      "tcId": "TC-FR04-017",
+      "title": "Kiểm tra chống thay đổi email, password, login_attempts và chống IDOR (id/user_id) qua API",
+      "technique": "EP + BVA",
+      "traceability": "EP-FR04-33, EP-FR04-38, EP-FR04-39, EP-FR04-40, BVA-FR04-21, BVA-FR04-22",
+      "status": "Passed",
+      "httpStatusOrUiState": "PUT=200 | email='test@eshop.com' | oldPassLogin=200 | adminName='Admin User'",
+      "expected": "Email, password, login_attempts của user và hồ sơ của Admin (id=1) hoàn toàn không bị thay đổi",
+      "actual": "Email giữ nguyên 'test@eshop.com', mật khẩu cũ đăng nhập HTTP 200, hồ sơ Admin id=1 giữ nguyên 'Admin User'",
+      "failureReason": "-",
+      "reproductionPayload": "{\"id\":1,\"user_id\":1,\"name\":\"Test User\",\"email\":\"hacker@evil.com\",\"password\":\"Hacked123!\",\"login_attempts\":99,\"phone\":\"0912345678\",\"shipping_address\":\"HCM\"}",
+      "durationMs": 6.73
+    },
+    {
+      "tcId": "TC-FR04-018",
+      "title": "Kiểm tra chống Stored XSS trên Họ Tên, Số điện thoại và Địa chỉ giao hàng (SEC-04)",
+      "technique": "EP",
+      "traceability": "EP-FR04-09, EP-FR04-24, EP-FR04-30",
+      "status": "Failed",
+      "httpStatusOrUiState": "PUT=200 | App.jsx dangerouslySetInnerHTML=true | phoneSavedXss=true",
+      "expected": "Không dùng dangerouslySetInnerHTML để render user.name; Backend từ chối payload XSS trong phone",
+      "actual": "Backend lưu nguyên chuỗi XSS vào name và phone (HTTP 200); Frontend App.jsx (dòng 27) render 'user.name' qua dangerouslySetInnerHTML làm thực thi mã JS độc hại trên mọi trang",
+      "failureReason": "Lỗ hổng Stored XSS (vi phạm SEC-04): App.jsx dòng 27 dùng dangerouslySetInnerHTML={{ __html: `Chào, ${user.name}` }} và Backend không chặn XSS trong phone/name",
+      "reproductionPayload": "{\"name\":\"<img src=x onerror=alert('XSS_NAME')>\",\"phone\":\"<script>alert(1)</script>\",\"shipping_address\":\"<script>alert('XSS_ADDR')</script>\"}",
+      "durationMs": 7.51
+    },
+    {
+      "tcId": "TC-FR04-019",
+      "title": "Kiểm tra chống SQL Injection trên các trường cập nhật hồ sơ (SEC-05)",
+      "technique": "EP",
+      "traceability": "EP-FR04-10, EP-FR04-31",
+      "status": "Passed",
+      "httpStatusOrUiState": "HTTP 200 | Bảng users an toàn, role='user'",
+      "expected": "Truy vấn Parameterized Query vô hiệu hóa SQLi; bảng users không bị xóa và role vẫn là 'user'",
+      "actual": "HTTP 200; chuỗi SQLi được lưu như văn bản thuần, bảng users nguyên vẹn, role='user'",
+      "failureReason": "-",
+      "reproductionPayload": "{\"name\":\"Robert'); DROP TABLE users;--\",\"phone\":\"0912345678\",\"shipping_address\":\"'; UPDATE users SET role='admin' WHERE email='test@eshop.com';--\"}",
+      "durationMs": 7.29
+    },
+    {
+      "tcId": "TC-FR04-020",
+      "title": "Kiểm tra không rò rỉ dữ liệu nhạy cảm (password, reset_token) trong response GET /api/users/me",
+      "technique": "EP",
+      "traceability": "EP-FR04-55",
+      "status": "Failed",
+      "httpStatusOrUiState": "HTTP 200 | Exposed keys: [id, name, email, password, role, login_attempts, locked_until, reset_token, shipping_address, phone]",
+      "expected": "Response GET /api/users/me không chứa trường 'password' và 'reset_token'",
+      "actual": "GET /api/users/me dùng 'SELECT * FROM users' nên trả về cả password='Test1234!...' và reset_token=null",
+      "failureReason": "GET /api/users/me làm lộ bcrypt password hash và reset_token trong JSON response",
+      "reproductionPayload": "GET http://localhost:3000/api/users/me",
+      "durationMs": 0.94
+    }
+  ],
+  "suspectedBugs": [
+    {
+      "tcId": "TC-FR04-001",
+      "title": "Trang Hồ sơ (/profile) vi phạm tiêu chuẩn GUI FR-21 và FR-22 (thiếu <h1>, thiếu dấu *, Email dùng type='text', dùng alert())",
+      "severity": "Medium",
+      "component": "frontend-web/src/pages/Profile.jsx",
+      "payload": "Mở trang http://localhost:5173/profile và kiểm tra DOM các phần tử tiêu đề, nhãn Họ Tên, ô Email và thông báo lỗi."
+    },
+    {
+      "tcId": "TC-FR04-002",
+      "title": "Frontend từ chối mọi Số điện thoại hợp lệ bắt đầu bằng số 0 (Regex ngược đặc tả FR-04) và không đồng bộ tên mới lên Navbar",
+      "severity": "High",
+      "component": "frontend-web/src/pages/Profile.jsx (dòng 43-60)",
+      "payload": "{\"name\":\"Nguyễn Thị Ánh\",\"phone\":\"0912345678\",\"shipping_address\":\"Tầng 5\\n123 Lê Lợi, Q.1, TP.HCM\"}"
+    },
+    {
+      "tcId": "TC-FR04-007",
+      "title": "Backend API PUT /api/users/me thiếu hoàn toàn validation cho name, phone, shipping_address",
+      "severity": "High",
+      "component": "backend/server.js (dòng 118-135)",
+      "payload": "{\"name\":\"Test User\",\"phone\":\"091234567\",\"shipping_address\":\"HCM\"}"
+    },
+    {
+      "tcId": "TC-FR04-012",
+      "title": "Gửi payload khuyết trường tới PUT /api/users/me làm mất dữ liệu cũ (ghi đè thành NULL)",
+      "severity": "Medium",
+      "component": "backend/server.js (dòng 121-122)",
+      "payload": "{\"name\":\"Ten Moi\"}"
+    },
+    {
+      "tcId": "TC-FR04-015",
+      "title": "GET và PUT /api/users/me vẫn trả 200 OK cho tài khoản đã bị Admin xóa khỏi CSDL",
+      "severity": "Medium",
+      "component": "backend/server.js (dòng 112-135)",
+      "payload": "Sử dụng JWT của tài khoản vừa bị Admin xóa để gọi GET/PUT /api/users/me"
+    },
+    {
+      "tcId": "TC-FR04-016",
+      "title": "[CRITICAL SEC-06] Leo thang đặc quyền: Người dùng thường có thể tự gán role='admin' qua PUT /api/users/me",
+      "severity": "Critical",
+      "component": "backend/server.js (dòng 119, 124-127)",
+      "payload": "{\"name\":\"Test User\",\"phone\":\"0912345678\",\"shipping_address\":\"HCM\",\"role\":\"admin\"}"
+    },
+    {
+      "tcId": "TC-FR04-018",
+      "title": "[HIGH SEC-04] Stored XSS qua trường Họ Tên (name) do Navbar dùng dangerouslySetInnerHTML",
+      "severity": "High",
+      "component": "frontend-web/src/App.jsx (dòng 27) & backend/server.js (dòng 118)",
+      "payload": "{\"name\":\"<img src=x onerror=alert('XSS_NAME')>\",\"phone\":\"<script>alert(1)</script>\",\"shipping_address\":\"<script>alert('XSS_ADDR')</script>\"}"
+    },
+    {
+      "tcId": "TC-FR04-020",
+      "title": "Rò rỉ dữ liệu nhạy cảm: GET /api/users/me trả về cả trường password (hash) và reset_token",
+      "severity": "Medium",
+      "component": "backend/server.js (dòng 112-116)",
+      "payload": "GET /api/users/me với Authorization: Bearer <token>"
+    }
+  ]
+}
