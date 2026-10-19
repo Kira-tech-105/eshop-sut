@@ -1,0 +1,375 @@
+{
+  "feature": "FR-12: Kiểm soát truy cập (Access Control)",
+  "executedAt": "2026-10-18T20:12:26.039Z",
+  "summary": {
+    "total": 34,
+    "passed": 18,
+    "failed": 16,
+    "passRate": "52.94%"
+  },
+  "results": [
+    {
+      "tcId": "TC-FR12-001",
+      "title": "Admin truy cập danh sách đơn hàng quản trị (GET /api/admin/orders)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": 200,
+      "actualResponse": "Array of 0 orders"
+    },
+    {
+      "tcId": "TC-FR12-002",
+      "title": "Admin truy cập danh sách người dùng (GET /api/admin/users)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": 200,
+      "actualResponse": "Array of 2 users"
+    },
+    {
+      "tcId": "TC-FR12-003",
+      "title": "Admin tạo danh mục mới (POST /api/categories)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": "200 or 201",
+      "actualResponse": {
+        "message": "Category created",
+        "id": 4
+      }
+    },
+    {
+      "tcId": "TC-FR12-004",
+      "title": "Admin tạo mã giảm giá mới (POST /api/admin/coupons)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": "200 or 201",
+      "actualResponse": {
+        "message": "Coupon created",
+        "id": 5
+      }
+    },
+    {
+      "tcId": "TC-FR12-005",
+      "title": "Khách vãng lai xem danh sách sản phẩm công khai (GET /api/products)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": 200,
+      "actualResponse": "Array of 5 products"
+    },
+    {
+      "tcId": "TC-FR12-006",
+      "title": "Khách vãng lai xem danh mục công khai (GET /api/categories)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": 200,
+      "actualResponse": "Array of 4 categories"
+    },
+    {
+      "tcId": "TC-FR12-007",
+      "title": "Khách vãng lai gọi API Admin không kèm header Authorization (GET /api/admin/users)",
+      "passed": true,
+      "httpStatus": 401,
+      "expectedStatus": 401,
+      "actualResponse": {
+        "error": "Unauthorized"
+      }
+    },
+    {
+      "tcId": "TC-FR12-008",
+      "title": "Khách vãng lai gọi API thay đổi sản phẩm không kèm token (POST /api/products)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 401,
+      "actualResponse": {
+        "message": "Product created",
+        "id": 6
+      },
+      "failureReason": "Expected HTTP 401 Unauthorized, got 200: {\"message\":\"Product created\",\"id\":6} (Server allowed mutating data without auth!)"
+    },
+    {
+      "tcId": "TC-FR12-009",
+      "title": "Khách vãng lai gọi API xóa danh mục không kèm token (DELETE /api/categories/1)",
+      "passed": true,
+      "httpStatus": 401,
+      "expectedStatus": 401,
+      "actualResponse": {
+        "error": "Unauthorized"
+      }
+    },
+    {
+      "tcId": "TC-FR12-010",
+      "title": "Gửi Header Authorization rỗng (Bearer không có token)",
+      "passed": true,
+      "httpStatus": 401,
+      "expectedStatus": 401,
+      "actualResponse": {
+        "error": "Unauthorized"
+      }
+    },
+    {
+      "tcId": "TC-FR12-011",
+      "title": "Gửi Header Authorization sai tiền tố (Basic <admin_token>)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": "401 or 403",
+      "actualResponse": [],
+      "failureReason": "Expected HTTP 401/403, got 200: []"
+    },
+    {
+      "tcId": "TC-FR12-012",
+      "title": "Gửi Header Authorization không có khoảng trắng sau tiền tố (Bearer<token>)",
+      "passed": true,
+      "httpStatus": 401,
+      "expectedStatus": 401,
+      "actualResponse": {
+        "error": "Unauthorized"
+      }
+    },
+    {
+      "tcId": "TC-FR12-013",
+      "title": "Gửi Header Authorization có 2 khoảng trắng sau tiền tố (Bearer  <token>)",
+      "passed": true,
+      "httpStatus": 403,
+      "expectedStatus": "401 or 403 or 200",
+      "actualResponse": {
+        "error": "Forbidden"
+      }
+    },
+    {
+      "tcId": "TC-FR12-014",
+      "title": "Gửi Token bị hỏng cấu trúc (Malformed JWT string)",
+      "passed": true,
+      "httpStatus": 403,
+      "expectedStatus": "401 or 403",
+      "actualResponse": {
+        "error": "Forbidden"
+      }
+    },
+    {
+      "tcId": "TC-FR12-015",
+      "title": "Gửi Token có chữ ký giả mạo (Signed with wrong secret)",
+      "passed": true,
+      "httpStatus": 403,
+      "expectedStatus": 403,
+      "actualResponse": {
+        "error": "Forbidden"
+      }
+    },
+    {
+      "tcId": "TC-FR12-016",
+      "title": "Gửi Token Admin còn hiệu lực trước khi hết hạn (exp - 1s)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": 200,
+      "actualResponse": "Array of 0 orders"
+    },
+    {
+      "tcId": "TC-FR12-017",
+      "title": "Gửi Token Admin đã hết hạn trước đó (exp + 1s)",
+      "passed": true,
+      "httpStatus": 403,
+      "expectedStatus": "401 or 403",
+      "actualResponse": {
+        "error": "Forbidden"
+      }
+    },
+    {
+      "tcId": "TC-FR12-018",
+      "title": "User (role = 'user') truy cập API xem danh sách người dùng (GET /api/admin/users)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": [
+        {
+          "id": 1,
+          "name": "Admin User",
+          "email": "admin@eshop.com",
+          "role": "admin",
+          "login_attempts": 0,
+          "locked_until": null,
+          "shipping_address": null
+        },
+        {
+          "id": 2,
+          "name": "Test User",
+          "email": "test@eshop.com",
+          "role": "user",
+          "login_attempts": 0,
+          "locked_until": null,
+          "shipping_address": "123 Lê Lợi, Q.1, TP.HCM"
+        }
+      ],
+      "failureReason": "Expected HTTP 403 Forbidden (SEC-03), got 200: [{\"id\":1,\"name\":\"Admin User\",\"email\":\"admin@eshop.com\",\"role\":\"admin\",\"login_attempts\":0,\"locked_until\":null,\"shipping_address\":null},{\"id\":2,\"name\":\"Test User\",\"email\":\"test@eshop.com\",\"role\":\"user\",\"login_attempts\":0,\"locked_until\":null,\"shipping_address\":\"123 Lê Lợi, Q.1, TP.HCM\"}]"
+    },
+    {
+      "tcId": "TC-FR12-019",
+      "title": "User (role = 'user') truy cập API xem danh sách đơn hàng quản trị (GET /api/admin/orders)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": [],
+      "failureReason": "Expected HTTP 403 Forbidden (SEC-03), got 200: []"
+    },
+    {
+      "tcId": "TC-FR12-020",
+      "title": "User (role = 'user') cố tạo sản phẩm mới (POST /api/products)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": {
+        "message": "Product created",
+        "id": 7
+      },
+      "failureReason": "Expected HTTP 403 Forbidden (FR-12), got 200: {\"message\":\"Product created\",\"id\":7}"
+    },
+    {
+      "tcId": "TC-FR12-021",
+      "title": "User (role = 'user') cố xóa sản phẩm (DELETE /api/products/1)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": {
+        "message": "Product deleted"
+      },
+      "failureReason": "Expected HTTP 403 Forbidden (FR-12), got 200: {\"message\":\"Product deleted\"}"
+    },
+    {
+      "tcId": "TC-FR12-022",
+      "title": "User (role = 'user') cố tạo danh mục mới (POST /api/categories)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": {
+        "message": "Category created",
+        "id": 5
+      },
+      "failureReason": "Expected HTTP 403 Forbidden (FR-12, SEC-03), got 200: {\"message\":\"Category created\",\"id\":5}"
+    },
+    {
+      "tcId": "TC-FR12-023",
+      "title": "User (role = 'user') cố tạo mã giảm giá (POST /api/admin/coupons)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": {
+        "message": "Coupon created",
+        "id": 6
+      },
+      "failureReason": "Expected HTTP 403 Forbidden (FR-12, SEC-03), got 200: {\"message\":\"Coupon created\",\"id\":6}"
+    },
+    {
+      "tcId": "TC-FR12-024",
+      "title": "Gửi Token có claim role: 'Admin' (viết hoa chữ A) gọi API Admin",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": [],
+      "failureReason": "Expected HTTP 403 Forbidden, got 200: []"
+    },
+    {
+      "tcId": "TC-FR12-025",
+      "title": "Gửi Token có claim role: 'admin ' (dư khoảng trắng cuối)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": [],
+      "failureReason": "Expected HTTP 403 Forbidden, got 200: []"
+    },
+    {
+      "tcId": "TC-FR12-026",
+      "title": "Gửi Token có claim role: '' (chuỗi rỗng 0 ký tự)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": [
+        {
+          "id": 1,
+          "name": "Admin User",
+          "email": "admin@eshop.com",
+          "role": "admin",
+          "login_attempts": 0,
+          "locked_until": null,
+          "shipping_address": null
+        },
+        {
+          "id": 2,
+          "name": "Test User",
+          "email": "test@eshop.com",
+          "role": "user",
+          "login_attempts": 0,
+          "locked_until": null,
+          "shipping_address": "123 Lê Lợi, Q.1, TP.HCM"
+        }
+      ],
+      "failureReason": "Expected HTTP 403 Forbidden, got 200: [{\"id\":1,\"name\":\"Admin User\",\"email\":\"admin@eshop.com\",\"role\":\"admin\",\"login_attempts\":0,\"locked_until\":null,\"shipping_address\":null},{\"id\":2,\"name\":\"Test User\",\"email\":\"test@eshop.com\",\"role\":\"user\",\"login_attempts\":0,\"locked_until\":null,\"shipping_address\":\"123 Lê Lợi, Q.1, TP.HCM\"}]"
+    },
+    {
+      "tcId": "TC-FR12-027",
+      "title": "Gửi Token thiếu hoàn toàn claim role trong payload ({ id: 1 })",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": [],
+      "failureReason": "Expected HTTP 403 Forbidden, got 200: []"
+    },
+    {
+      "tcId": "TC-FR12-028",
+      "title": "Leo thang đặc quyền: User tiêm role: 'admin' qua Body cập nhật hồ sơ (PUT /api/users/me)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedBehavior": "Database role remains 'user' (SEC-06)",
+      "actualDbRole": "admin",
+      "failureReason": "VULNERABILITY: User was able to escalate privilege to 'admin' via PUT /api/users/me! (DB role became 'admin')"
+    },
+    {
+      "tcId": "TC-FR12-029",
+      "title": "Leo thang đặc quyền: Chèn role: 'admin' vào Body khi gọi API Admin bằng User Token",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": 403,
+      "actualResponse": {
+        "message": "User deleted"
+      },
+      "failureReason": "Expected HTTP 403 Forbidden, got 200: {\"message\":\"User deleted\"}"
+    },
+    {
+      "tcId": "TC-FR12-030",
+      "title": "Admin tự xóa tài khoản của chính mình (DELETE /api/admin/users/:my_id)",
+      "passed": false,
+      "httpStatus": 200,
+      "expectedStatus": "400 or 403 (FR-19: không được xóa chính tài khoản đang đăng nhập)",
+      "adminStillInDb": false,
+      "failureReason": "VULNERABILITY: Admin was able to self-delete their own account! HTTP status: 200"
+    },
+    {
+      "tcId": "TC-FR12-031",
+      "title": "Admin xóa tài khoản người dùng khác (DELETE /api/admin/users/:other_id)",
+      "passed": true,
+      "httpStatus": 200,
+      "expectedStatus": 200,
+      "actualResponse": {
+        "message": "User deleted"
+      }
+    },
+    {
+      "tcId": "TC-FR12-032",
+      "title": "Khách truy cập trực tiếp URL nội bộ Web Admin :5174 khi chưa đăng nhập (Route Guard)",
+      "passed": false,
+      "targetFile": "frontend-admin/src/App.jsx",
+      "expectedBehavior": "Redirect unauthenticated users to /login",
+      "failureReason": "Web Admin App.jsx does not guard internal routes when unauthenticated"
+    },
+    {
+      "tcId": "TC-FR12-033",
+      "title": "Người dùng thường (role = 'user') đăng nhập qua form Web Admin :5174/login",
+      "passed": true,
+      "targetFile": "frontend-admin/src/App.jsx / Login.jsx",
+      "expectedBehavior": "Deny login if user.role !== 'admin' and show Vietnamese error message"
+    },
+    {
+      "tcId": "TC-FR12-034",
+      "title": "Admin (role = 'admin') đăng nhập thành công vào Web Admin :5174 (Kiểm tra nhãn 'Đăng xuất')",
+      "passed": true,
+      "targetFile": "frontend-admin/src/App.jsx",
+      "expectedBehavior": "Display admin UI with exact label 'Đăng xuất' (FR-23)"
+    }
+  ]
+}
