@@ -1,0 +1,190 @@
+{
+  "feature": "FR-13: Dashboard (Mobile Subsystem Integration)",
+  "executedAt": "2026-10-19T00:15:50.031Z",
+  "summary": {
+    "total": 23,
+    "passed": 13,
+    "failed": 10,
+    "passRate": "56.5%"
+  },
+  "results": [
+    {
+      "tcId": "TC-FR13-001",
+      "title": "[Dashboard Baseline] Kiểm tra Dashboard khi hệ thống chưa có đơn hàng nào (CSDL rỗng 0 đơn)",
+      "passed": true,
+      "httpStatus": 200,
+      "actualResult": "Orders: 0, SUT Revenue: 0 ₫, SRS Expected: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-002",
+      "title": "[Mobile Flow] Người dùng tạo đơn hàng từ Mobile App -> Dashboard ghi nhận Tổng số đơn tăng 1, Doanh thu không đổi (+0 ₫)",
+      "passed": true,
+      "httpStatus": 200,
+      "orderId": 26,
+      "actualResult": "Orders: 1, SUT Revenue: 0 ₫, Expected Revenue: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-003",
+      "title": "[Mobile Flow] Người dùng hủy đơn hàng trực tiếp trên Mobile App -> Dashboard giữ nguyên Tổng số đơn, Doanh thu không đổi (+0 ₫)",
+      "passed": true,
+      "httpStatus": 200,
+      "orderId": 27,
+      "actualResult": "Canceled Order Status: canceled, Total Orders: 2, Revenue: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-004",
+      "title": "[Mobile Flow] Đơn hàng Mobile được duyệt confirmed -> Doanh thu Dashboard vẫn không cộng (+0 ₫)",
+      "passed": true,
+      "httpStatus": 200,
+      "orderId": 28,
+      "actualResult": "Confirmed Order Status: confirmed, SUT Revenue: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-005",
+      "title": "[Mobile Flow] Đơn hàng Mobile chuyển sang shipping -> Doanh thu Dashboard vẫn không cộng (+0 ₫)",
+      "passed": true,
+      "httpStatus": 200,
+      "orderId": 29,
+      "actualResult": "Shipping Order Status: shipping, SUT Revenue: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-006",
+      "title": "[Mobile Flow - SUT Bug Detection] Đơn hàng Mobile được giao thành công -> Doanh thu Dashboard cộng đúng 1x total_amount (Bắt bug nhân đôi * 2)",
+      "passed": false,
+      "httpStatus": 200,
+      "orderId": 30,
+      "failureReason": "LỖ HỔNG LOGIC: Mã nguồn SUT (App.jsx:218) nhân đôi doanh thu 'o.total_amount * 2'. Kỳ vọng: 300,000 ₫, Thực tế SUT: 600,000 ₫",
+      "actualResult": "SRS Expected: 300,000 ₫, SUT Actual: 600,000 ₫ (Multiplier Bug * 2)"
+    },
+    {
+      "tcId": "TC-FR13-007",
+      "title": "[Mobile Flow] Đặt hàng từ Mobile có áp dụng Mã giảm giá (Coupon FR-09) -> Doanh thu Dashboard ghi nhận đúng số tiền sau giảm giá",
+      "passed": false,
+      "httpStatus": 200,
+      "orderId": 31,
+      "failureReason": "Lỗi tính doanh thu sau giảm giá (do bug * 2 trong SUT). Kỳ vọng: 450,000 ₫, Thực tế SUT: 900,000 ₫",
+      "actualResult": "SRS Expected: 450,000 ₫, SUT Actual: 900,000 ₫"
+    },
+    {
+      "tcId": "TC-FR13-008",
+      "title": "[Mobile Flow] Đặt hàng từ Mobile với đơn hàng 0 đồng (Coupon giảm 100%) -> Khi delivered, Doanh thu tăng 0 ₫, Tổng số đơn tăng 1",
+      "passed": true,
+      "httpStatus": 200,
+      "orderId": 32,
+      "actualResult": "Orders: 1, SUT Revenue: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-009",
+      "title": "[Mobile Flow] Đơn hàng Mobile có giá trị dương nhỏ nhất (1 ₫) khi delivered -> Doanh thu tăng đúng 1 ₫",
+      "passed": false,
+      "httpStatus": 200,
+      "orderId": 33,
+      "failureReason": "Min positive value mismatch. Kỳ vọng: 1 ₫, Thực tế SUT: 2 ₫",
+      "actualResult": "SRS Expected: 1 ₫, SUT Actual: 2 ₫"
+    },
+    {
+      "tcId": "TC-FR13-010",
+      "title": "[Mobile Flow] Đơn hàng Mobile có giá trị rất lớn (500,000,000 ₫) -> Doanh thu tính toán chuẩn xác, không tràn số",
+      "passed": false,
+      "httpStatus": 200,
+      "orderId": 34,
+      "failureReason": "Large amount calculation mismatch. Kỳ vọng: 500,000,000 ₫, Thực tế SUT: 1,000,000,000 ₫",
+      "actualResult": "SRS Expected: 500,000,000 ₫, SUT Actual: 1,000,000,000 ₫"
+    },
+    {
+      "tcId": "TC-FR13-011",
+      "title": "[Boundary] CSDL có nhiều đơn hàng từ Mobile nhưng không có bất kỳ đơn nào delivered",
+      "passed": true,
+      "httpStatus": 200,
+      "actualResult": "Orders: 4, SUT Revenue: 0 ₫"
+    },
+    {
+      "tcId": "TC-FR13-012",
+      "title": "[Boundary] CSDL có tập đơn hàng hỗn hợp nhiều trạng thái",
+      "passed": false,
+      "httpStatus": 200,
+      "failureReason": "Mixed set calculation mismatch. Orders: 4 (exp 4). Kỳ vọng Doanh thu: 500,000 ₫, Thực tế SUT: 1,000,000 ₫",
+      "actualResult": "Total Orders: 4, SRS Expected Rev: 500,000 ₫, SUT Actual Rev: 1,000,000 ₫"
+    },
+    {
+      "tcId": "TC-FR13-013",
+      "title": "[Boundary] 100% đơn hàng trong hệ thống đều là delivered (N/N)",
+      "passed": false,
+      "httpStatus": 200,
+      "failureReason": "100% delivered calculation mismatch. Kỳ vọng: 600,000 ₫, Thực tế SUT: 1,200,000 ₫",
+      "actualResult": "Orders: 3, SRS Expected Rev: 600,000 ₫, SUT Rev: 1,200,000 ₫"
+    },
+    {
+      "tcId": "TC-FR13-014",
+      "title": "[State Machine Edge] Chặn cập nhật doanh thu khi cố tình chuyển trái phép đơn Mobile từ canceled -> delivered",
+      "passed": false,
+      "httpStatus": 200,
+      "failureReason": "LỖ HỔNG STATE MACHINE: Backend (server.js:550) cho phép chuyển đổi trái phép canceled -> delivered! HTTP Code: 200, Doanh thu bị tăng sai lệch: 1000000 ₫",
+      "actualResult": "HTTP Status: 200, Response: {\"message\":\"Order status updated\"}, SUT Revenue: 1000000 ₫"
+    },
+    {
+      "tcId": "TC-FR13-015",
+      "title": "[Data Robustness] Xử lý an toàn khi đơn hàng mang total_amount âm (-1 ₫) do lỗi dữ liệu",
+      "passed": false,
+      "httpStatus": 200,
+      "failureReason": "Negative total_amount improperly subtracted revenue. Actual Rev: 400000",
+      "actualResult": "Revenue with negative order: 400000 ₫ (SUT: 800000 ₫)"
+    },
+    {
+      "tcId": "TC-FR13-016",
+      "title": "[Data Robustness] Xử lý an toàn khi đơn hàng có total_amount là null/undefined/NaN",
+      "passed": true,
+      "httpStatus": 200,
+      "actualResult": "Calculation with NULL: 0 (isNaN: false)"
+    },
+    {
+      "tcId": "TC-FR13-017",
+      "title": "[Data Robustness] Đơn hàng có status sai case ('Delivered', 'DELIVERED') hoặc ngoài danh mục ('refunded')",
+      "passed": true,
+      "httpStatus": 200,
+      "actualResult": "SUT Revenue for abnormal status: 0 ₫ (Expected: 0 ₫)"
+    },
+    {
+      "tcId": "TC-FR13-018",
+      "title": "[Mobile Security] Người dùng thường trên Mobile (role = 'user') bị từ chối khi gọi API dữ liệu Dashboard /api/admin/orders",
+      "passed": false,
+      "httpStatus": 200,
+      "failureReason": "LỖ HỔNG PHÂN QUYỀN (SEC-03 / FR-12): Backend cho phép User thường trên Mobile đọc toàn bộ đơn hàng và doanh thu của shop! HTTP status trả về: 200 OK",
+      "actualResult": "HTTP Status: 200, Body length: 2 records exposed"
+    },
+    {
+      "tcId": "TC-FR13-019",
+      "title": "[Mobile Security] Khách vãng lai (Guest không Token) bị từ chối khi gọi API /api/admin/orders",
+      "passed": true,
+      "httpStatus": 401,
+      "actualResult": "HTTP Status: 401, Response: {\"error\":\"Unauthorized\"}"
+    },
+    {
+      "tcId": "TC-FR13-020",
+      "title": "[Mobile Scope] Tài khoản Admin đăng nhập trên Mobile App tuân thủ đúng phạm vi FR-20, không lộ Dashboard quản trị",
+      "passed": true,
+      "httpStatus": 200,
+      "actualResult": "Login status: 200, Mobile source hasDashboardView: false"
+    },
+    {
+      "tcId": "TC-FR13-021",
+      "title": "[Mobile Architecture Audit] Kiểm tra mã nguồn Mobile App (frontend-mobile/App.js) không gọi endpoint quản trị",
+      "passed": true,
+      "actualResult": "callsAdminApi: false. Mobile client cleanly isolated to customer endpoints."
+    },
+    {
+      "tcId": "TC-FR13-022",
+      "title": "[GUI Formatting FR-21 & FR-23] Định dạng tiền tệ ₫, phân cách hàng nghìn, tab active và thẻ <h1> duy nhất",
+      "passed": true,
+      "actualResult": "Currency Format: true, Tab Highlight: true, <h1> Tags: 1"
+    },
+    {
+      "tcId": "TC-FR13-023",
+      "title": "[Mobile E2E Multi-User] Luồng đa người dùng: Nhiều User đặt hàng từ Mobile -> Dashboard tổng hợp chính xác theo thời gian thực",
+      "passed": false,
+      "httpStatus": 200,
+      "failureReason": "Multi-user calculation mismatch. Orders: 3 (exp 3). Kỳ vọng Doanh thu: 800,000 ₫, Thực tế SUT: 1,600,000 ₫",
+      "actualResult": "Total Orders: 3, SRS Expected Rev: 800,000 ₫, SUT Actual Rev: 1,600,000 ₫"
+    }
+  ]
+}
