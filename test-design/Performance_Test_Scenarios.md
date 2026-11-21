@@ -38,11 +38,12 @@ Luồng E2E gồm 3 bước trên được thiết kế để phản ánh trọn
 | Thông số | Kịch bản 1: Load Test | Kịch bản 2: Stress Test | Kịch bản 3: Spike Test |
 | :--- | :--- | :--- | :--- |
 | **Mục tiêu chính** | Xác minh hệ thống vận hành ổn định dưới mức tải kỳ vọng hằng ngày (Baseline SLA) | Tăng tải vượt ngưỡng theo từng bậc để tìm điểm bão hòa, điểm gãy và khả năng phục hồi | Đánh giá sức chịu đựng và khả năng hồi phục khi tải tăng vọt đột ngột trong thời gian ngắn |
-| **Số lượng VUs (Threads)** | **50 VUs** | **50 → 100 → 150 → 200 → 250 → 300 VUs** (tối đa **300 VUs**) | Tải nền **20 VUs** → Đột biến **250 VUs** → Hạ về **20 VUs** |
-| **Ramp-up** | **60 giây** (~0.83 VU/giây) | **Stepping:** +50 VUs mỗi **60 giây** (giữ 2 phút/bậc) | Tải nền: 30s<br>**Spike lên:** **10 giây** (20 → 250 VUs)<br>**Spike xuống:** **10 giây** (250 → 20 VUs) |
-| **Thời gian chạy (Duration)** | **6 phút 30 giây** (1 phút ramp-up + **5 phút steady-state** + 30s ramp-down) | **15 phút** (5 bậc tăng tải + giữ đỉnh 300 VUs trong 2 phút + 1 phút ramp-down) | **6 phút** (1.5 phút tải nền + **2 phút giữ đỉnh Spike** + 2 phút phục hồi) |
-| **Think-time** | **2 – 5 giây** (Uniform Random) | **1 – 2 giây** (Uniform Random) | **0.5 – 1.5 giây** (Uniform Random) |
-
+| **Số lượng VUs (Threads)** | **25 VUs** | **0 → 120 VUs** (tối đa **120 VUs**) | Tải nền **10 VUs** → Đột biến **120 VUs** → Hạ về **10 VUs** |
+| **Ramp-up** | **30 giây** (~0.83 VU/giây) | **180 giây** (tăng đều ~0.67 VU/giây) | Tải nền: `10s`<br>**Spike lên:** `10s` (10 → 120 VUs)<br>**Spike xuống:** `10s` (120 → 10 VUs) |
+| **Thời gian chạy (Duration)** | **2 phút 30 giây** (`150s`: 30s ramp-up + 120s steady-state) | **4 phút** (`240s`: 180s ramp-up + 60s giữ đỉnh 120 VUs) | **3 phút** (`180s`: 40s nền + 10s lên + 60s đỉnh + 10s xuống + 60s phục hồi) |
+| **Think-time** | **2 – 4 giây** (Uniform Random) | **1 – 2 giây** (Uniform Random) | **0.5 – 1.5 giây** (Uniform Random) |
+| **Kịch bản Lockout (FR-02)** | 100% tài khoản hợp lệ | **95% hợp lệ / 5% sai mật khẩu** (kích hoạt khóa 3 lần) | **95% hợp lệ / 5% sai mật khẩu** (kích hoạt khóa 3 lần) |
+| **Listener (Report View)** | **Summary Report** | **Aggregate Report** | **View Results Tree** *(chỉ bật `Errors`)* |
 ---
 
 ## 4. Thiết Kế Chi Tiết 3 Kịch Bản Kiểm Thử
@@ -50,28 +51,30 @@ Luồng E2E gồm 3 bước trên được thiết kế để phản ánh trọn
 ### Kịch bản 1: Load Test (Kiểm Thử Tải Mục Tiêu)
 
 #### 4.1.1. Mục tiêu
-Đánh giá hiệu năng, độ ổn định và mức tiêu thụ tài nguyên (CPU, RAM, thời gian khóa SQLite) của hệ thống EShop trong điều kiện lưu lượng truy cập bình thường đến cao điểm hằng ngày. Thiết lập bộ chỉ số chuẩn (Baseline) để so sánh với Stress Test và Spike Test.
+Đánh giá hiệu năng, độ ổn định và mức tiêu thụ tài nguyên (CPU, RAM tiến trình `node`, thời gian khóa SQLite) của hệ thống EShop trong điều kiện lưu lượng truy cập bình thường đến cao điểm hằng ngày. Thiết lập bộ chỉ số chuẩn (Baseline) để so sánh với Stress Test và Spike Test.
 
 #### 4.1.2. Thông số đề xuất
-- **Số lượng Virtual Users (Threads):** `50 VUs`
-- **Ramp-up:** `60 giây` (tăng tuyến tính khoảng 1 VU mỗi 1.2 giây để tránh sốc tải khởi động)
-- **Thời gian giữ tải ổn định (Steady State):** `300 giây` (5 phút)
-- **Ramp-down:** `30 giây`
-- **Tổng thời gian chạy:** `390 giây` (**6 phút 30 giây**)
-- **Think-time (giữa các bước):** `2,000 – 5,000 ms` (Uniform Random Timer)
+- **Số lượng Virtual Users (Threads):** `25 VUs`
+- **Ramp-up:** `30 giây` (tăng tuyến tính khoảng 0.83 VU/giây để tránh sốc tải khởi động)
+- **Thời gian giữ tải ổn định (Steady State):** `120 giây` (2 phút)
+- **Tổng thời gian chạy (Duration):** `150 giây` (**2 phút 30 giây**)
+- **Think-time (giữa các bước):** `2,000 – 4,000 ms` (Uniform Random Timer)
   - Sau Bước 1 (`POST /api/login`): nghỉ `2 – 3 giây` (mô phỏng người dùng chuyển sang trang Lịch sử đơn hàng).
-  - Sau Bước 2 (`GET /api/orders/my-orders`): nghỉ `3 – 5 giây` (mô phỏng người dùng xem danh sách và bấm nút Hủy đơn).
+  - Sau Bước 2 (`GET /api/orders/my-orders`): nghỉ `2 – 4 giây` mô phỏng người dùng xem danh sách và bấm nút Hủy đơn).
   - Sau Bước 3 (`PUT /api/orders/:id/cancel`): nghỉ `2 – 3 giây` trước khi bắt đầu vòng lặp mới.
+- **Dữ liệu tài khoản:** `100%` tài khoản hợp lệ (không kích hoạt khóa tài khoản).
+- **Listener (Report View):** `Summary Report`.
 
 #### 4.1.3. Biểu đồ tải (Load Profile)
 ```text
 VUs
- 50 |        ____________________________________
-    |       /                                    \
- 25 |      /                                      \
-    |     /                                        \
-  0 +----+------------------------------------------+----> Thời gian
-    0s  60s (Ramp-up)        360s (Steady: 5p)    390s
+ 25 |      ____________________________________
+    |     /                                    |
+ 12 |    /                                     |
+    |   /                                      |
+  0 +--+---------------------------------------+----> Thời gian
+    0s 30s (Ramp-up)        150s (Steady: 2p)
+
 ```
 
 #### 4.1.4. Tiêu chí đánh giá (Pass/Fail Criteria)
@@ -80,7 +83,7 @@ VUs
   - `POST /api/login`: `≤ 500 ms`
   - `GET /api/orders/my-orders`: `≤ 400 ms`
   - `PUT /api/orders/:id/cancel`: `≤ 600 ms`
-- **Thông lượng (Throughput):** Ổn định trong suốt 5 phút steady-state, không suy giảm dần theo thời gian.
+- **Thông lượng (Throughput):** Ổn định trong suốt 2 phút steady-state, không suy giảm dần theo thời gian.
 
 ---
 
@@ -90,34 +93,34 @@ VUs
 Tăng dần số lượng người dùng đồng thời vượt quá ngưỡng thiết kế của kiến trúc `Node.js + SQLite` nhằm:
 1. Xác định **điểm bão hòa (Saturation Point)** — thời điểm Response Time bắt đầu tăng vọt trong khi Throughput đi ngang.
 2. Xác định **điểm gãy (Breaking Point)** — mức VUs khiến tỷ lệ lỗi vượt ngưỡng (ví dụ: lỗi `SQLITE_BUSY`, timeout, hoặc Express event loop bị nghẽn).
-3. Kiểm tra khả năng tự phục hồi của hệ thống sau khi hạ tải.
+3. Kiểm chứng hoạt động của cơ chế khóa tài khoản sau 3 lần đăng nhập sai (`FR-02`) trong điều kiện tải cao.
 
 #### 4.2.2. Thông số đề xuất
-- **Số lượng Virtual Users (Threads):** Tăng theo từng bậc từ `50` lên tối đa `300 VUs` (`50 → 100 → 150 → 200 → 250 → 300 VUs`).
-- **Ramp-up (Stepping Thread Group):**
-  - Mỗi bậc tăng thêm `+50 VUs` trong `30 giây`, sau đó giữ tải bậc đó `90 giây` để hệ thống ổn định và ghi nhận chỉ số (tổng `2 phút / bậc`).
-  - Tại bậc đỉnh `300 VUs`: giữ tải trong `120 giây` (2 phút).
-  - Ramp-down: giảm từ `300 → 0 VUs` trong `60 giây`.
-- **Tổng thời gian chạy:** `~15 phút` (`900 giây`).
+- **Số lượng Virtual Users (Threads):** Tăng tuyến tính từ `0` lên tối đa `120 VUs`.
+- **Ramp-up:** `180 giây` (3 phút — tăng đều khoảng `0.67 VU/giây`, tương đương `+20 VUs` mỗi `30 giây` để dễ quan sát điểm gãy trên biểu đồ HTML report).
+- **Thời gian giữ đỉnh (`120 VUs`):** `60 giây` (1 phút).
+- **Tổng thời gian chạy (Duration):** `240 giây` (**4 phút**).
 - **Think-time (giữa các bước):** `1,000 – 2,000 ms` (rút ngắn hơn Load Test để gia tăng mật độ request/giây và áp lực ghi đồng thời vào bảng `users` & `orders`).
+- **Xử lý Lockout (`FR-02`):** Sử dụng file CSV chứa `95%` tài khoản hợp lệ và `5%` tài khoản cố tình sai mật khẩu để kích hoạt cơ chế khóa sau 3 lần thử.
+- **Listener (Report View):** `Aggregate Report`.
 
 #### 4.2.3. Biểu đồ tải (Load Profile)
 ```text
 VUs
-300 |                                          ________
-250 |                                   ______/        \
-200 |                            ______/                \
-150 |                     ______/                        \
-100 |              ______/                                \
- 50 |       ______/                                        \
-  0 +------+------+------+------+------+------+--------+----+--> Thời gian
-    0p     2p     4p     6p     8p    10p    12p      14p  15p
+120 |                                  ____________
+ 90 |                          _______/            |
+ 60 |                  _______/                    |
+ 30 |          _______/                            |
+  0 +---------+------------------------------------+--> Thời gian
+    0s       180s (Linear Ramp-up: 3p)           240s (Hold: 1p)
+
 ```
 
 #### 4.2.4. Các dấu hiệu cần quan sát (Bottleneck Indicators)
-- Mức VUs tại đó `p95 response time` vượt quá `2,000 ms` hoặc `Error Rate > 5%`.
+- Mức VUs tại đó `p95 response time` vượt quá `2,000 ms` hoặc `Error Rate (5xx) > 5%`.
 - Tần suất xuất hiện lỗi `500 Internal Server Error` (đặc biệt là `SQLITE_BUSY: database is locked` tại `POST /api/login` và `PUT /api/orders/:id/cancel` do cả hai đều thực hiện câu lệnh `UPDATE`).
-- Kiểm tra sau phút 15: hệ thống có trở lại phản hồi bình thường với `10 VUs` thử nghiệm mà không cần khởi động lại server hay không.
+- Ghi nhận mã phản hồi `401` / `423` từ nhóm `5%` tài khoản sai mật khẩu (tách riêng, không gộp vào tỷ lệ lỗi sập hệ thống `5xx`).
+- Sau khi kết thúc bài test, thực hiện khôi phục `database.sqlite.bak` để reset trạng thái khóa tài khoản và đơn hàng `pending` trước khi chạy kịch bản tiếp theo.
 
 ---
 
@@ -128,35 +131,36 @@ Mô phỏng tình huống thực tế khi lưu lượng tăng vọt bất ngờ 
 
 #### 4.3.2. Thông số đề xuất
 - **Số lượng Virtual Users (Threads):**
-  - Tải nền (Baseline): `20 VUs`
-  - Đỉnh đột biến (Spike Peak): `250 VUs` (tăng đột ngột **12.5 lần** so với tải nền)
+- Tải nền (Baseline): `10 VUs`
+- Đỉnh đột biến (Spike Peak): `120 VUs` (tăng đột ngột **12 lần** so với tải nền)
 - **Ramp-up & Giai đoạn thực thi:**
-  1. **Khởi động tải nền:** `0 → 20 VUs` trong `30 giây`, giữ `20 VUs` trong `60 giây`.
-  2. **Đột biến tăng (Spike Up):** `20 → 250 VUs` trong `10 giây` (~23 VUs/giây).
-  3. **Giữ đỉnh đột biến (Spike Hold):** Duy trì `250 VUs` trong `120 giây` (2 phút).
-  4. **Hạ tải đột ngột (Spike Drop):** `250 → 20 VUs` trong `10 giây`.
-  5. **Giai đoạn phục hồi (Recovery):** Duy trì `20 VUs` trong `120 giây` (2 phút) để đo thời gian hồi phục (Recovery Time) về mức độ trễ bình thường.
-- **Tổng thời gian chạy:** `350 giây` (**~6 phút**).
-- **Think-time (giữa các bước):** `500 – 1,500 ms` (mô phỏng hành vi người dùng thao tác nhanh, liên tục trong tình huống khẩn cấp / sự kiện nóng).
+1. **Khởi động tải nền (Baseline):** `0 → 10 VUs` trong `10 giây`, giữ `10 VUs` trong `30 giây` (`0s – 40s`).
+2. **Đột biến tăng (Spike Up):** `10 → 120 VUs` trong `10 giây` (`+11 VUs/giây`, từ `40s – 50s`).
+3. **Giữ đỉnh đột biến (Spike Hold):** Duy trì `120 VUs` trong `60 giây` (`50s – 110s`).
+4. **Hạ tải đột ngột (Spike Drop):** `120 → 10 VUs` trong `10 giây` (`110s – 120s`, cấu hình qua cột `Shutdown Time`).
+5. **Giai đoạn phục hồi (Recovery):** Duy trì `10 VUs` trong `60 giây` (`120s – 180s`) để đo thời gian hồi phục (Recovery Time) về mức độ trễ bình thường.
+
+* **Tổng thời gian chạy:** `180 giây` (**3 phút**).
+* **Think-time (giữa các bước):** `500 – 1,500 ms` (Uniform Random Timer — mô phỏng hành vi người dùng thao tác nhanh, liên tục trong tình huống khẩn cấp).
+* **Xử lý Lockout (`FR-02`):** Tương tự Stress Test (`95%` hợp lệ / `5%` sai mật khẩu).
+* **Listener (Report View):** `View Results Tree` *(chỉ tích chọn `Log/Display Only: Errors` để tránh tràn RAM JMeter khi đạt đỉnh `120 VUs`)*.
 
 #### 4.3.3. Biểu đồ tải (Load Profile)
 ```text
 VUs
-250 |             ____________
-    |            |            |
-    |            |   Spike    |
-    |            |   (2p)     |
- 20 |   _________|            |____________
-    |  / Baseline  10s    10s   Recovery   \
-  0 +--+---------+------------+------------+--> Thời gian
-    0s 30s      90s          220s         350s
+120 |           ____________
+    |          |   Spike    |
+    |          |   (60s)    |
+ 10 |   _______|            |____________
+    |  / Base   10s      10s   Recovery  |
+  0 +--+-------+------------+------------+--> Thời gian
+    0s 10s    40s          110s         180s
+
 ```
 
 #### 4.3.4. Tiêu chí đánh giá (Pass/Fail Criteria)
 - **Không sập dịch vụ:** Backend Node.js không bị crash (unhandled exception / out of memory) trong suốt pha Spike.
-- **Phục hồi tự động (Recovery):** Trong vòng `≤ 30 giây` kể từ khi hạ tải về `20 VUs` (sau giây thứ 230), `Error Rate` phải trở về `< 1%` và `p95 Response Time` trở lại tương đương giai đoạn tải nền (`≤ 500 ms`).
-
----
+* **Phục hồi tự động (Recovery):** Trong vòng `≤ 30 giây` kể từ khi hạ tải về `10 VUs` (sau giây thứ 120), `Error Rate (5xx)` phải trở về `< 1%` và `p95 Response Time` trở lại tương đương giai đoạn tải nền (`≤ 500 ms`).
 
 ## 5. Lưu Ý Quan Trọng Về Dữ Liệu Kiểm Thử (Test Data Strategy)
 
