@@ -172,3 +172,38 @@ Do Bước 3 (`PUT /api/orders/:id/cancel`) là thao tác **thay đổi trạng 
    - Mỗi VU sử dụng một tài khoản riêng biệt (đọc từ file CSV với chế độ `Sharing mode: All threads` không lặp trùng) để tránh tình trạng 2 VU cùng đọc và cùng gửi lệnh hủy một `order_id` giống nhau (trừ trường hợp cố ý kiểm thử Race Condition).
 3. **Reset CSDL giữa các kịch bản:**
    - Khôi phục bản sao lưu sạch của `backend/database.sqlite` trước khi chạy từng kịch bản (Load → Stress → Spike) để đảm bảo điều kiện môi trường và kích thước bảng nhất quán.
+
+---
+
+## 6. Cấu Trúc File CSV Data-Driven Cho JMeter (`jmeter_perf_data_120.csv`)
+
+File dữ liệu mẫu gồm **120 dòng dữ liệu** (`perf_user_001` → `perf_user_120`) được lưu tại [jmeter_perf_data_120.csv], dùng chung cho cả 3 kịch bản **Load**, **Stress** và **Spike**.
+
+### 6.1. Đặc tả các cột trong file CSV
+
+| STT | Tên cột (Variable Name) | Kiểu dữ liệu | Ví dụ | Vai trò trong luồng E2E / JMeter |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `user_id` | Integer | `3` | ID tài khoản trong bảng `users` (bắt đầu từ `3` vì ID `1`, `2` là tài khoản mặc định `admin` và `test`). Dùng khi seed DB và đối chiếu response. |
+| 2 | `full_name` | String | `Nguyen Van An` | Họ tên người dùng, phục vụ tạo dữ liệu mồi qua `POST /api/register` hoặc SQLite seed. |
+| 3 | `email` | String | `perf_user_001@eshop.com` | Tham số đầu vào cho Bước 1 (`POST /api/login`). |
+| 4 | `password` | String | `PerfUser001!` | Mật khẩu đạt chuẩn mạnh `FR-01` cho Bước 1 (`POST /api/login`). |
+| 5 | `order_id` | Integer | `1` | Mã đơn hàng `pending` tương ứng của user, dùng cho Bước 3 (`PUT /api/orders/${order_id}/cancel`) hoặc làm giá trị đối chiếu. |
+| 6 | `initial_status` | String | `pending` | Trạng thái khởi tạo của đơn hàng trong bảng `orders` (đảm bảo hợp lệ để hủy theo `FR-10`). |
+| 7 | `total_amount` | Integer | `300000` | Tổng tiền đơn hàng (VNĐ), dùng khi seed bảng `orders` hoặc gọi `POST /api/checkout` tạo đơn bổ sung. |
+| 8 | `shipping_address` | String (Quoted) | `"123 Le Loi, Q1, TP.HCM"` | Địa chỉ giao hàng (bọc ngoặc kép chuẩn RFC 4180), dùng khi seed bảng `orders` hoặc `POST /api/checkout`. |
+| 9 | `expected_cancel_code` | Integer | `200` | Mã HTTP kỳ vọng cho **Response Assertion** tại Bước 3 (`PUT /api/orders/:id/cancel`). |
+
+### 6.2. Cấu hình `CSV Data Set Config` khuyến nghị trong JMeter
+
+| Thuộc tính JMeter | Giá trị đề xuất | Giải thích |
+| :--- | :--- | :--- |
+| **Filename** | `jmeter_perf_data_120.csv` | Đường dẫn tới file CSV chứa 120 bản ghi. |
+| **File encoding** | `UTF-8` | Đảm bảo hiển thị đúng ký tự tiếng Việt nếu có. |
+| **Ignore first line** | `True` | Bỏ qua dòng header đầu tiên khi đọc dữ liệu. |
+| **Delimiter** | `,` | Ký tự phân tách cột chuẩn CSV. |
+| **Allow quoted data?** | `True` | **Bắt buộc bật** vì cột `shipping_address` chứa dấu phẩy được bọc trong dấu nháy kép `"..."`. |
+| **Recycle on EOF?** | `True` | Cho phép quay vòng lại từ dòng 1 khi số lượt chạy/VUs vượt quá 120 (cần thiết cho Load chạy nhiều vòng, Stress 300 VUs và Spike 250 VUs). |
+| **Stop thread on EOF?** | `False` | Không dừng sớm Thread Group khi đọc hết 120 dòng. |
+| **Sharing mode** | `All threads` | Phân bổ tuần tự từng dòng cho các VU đồng thời để giảm xung đột cùng tài khoản. |
+
+> **Lưu ý khi dùng 120 dòng cho Stress (`300 VUs`) và Spike (`250 VUs`):** Do `PUT /api/orders/:id/cancel` chỉ hủy được 1 lần trên mỗi đơn `pending`, khi JMeter quay vòng (`Recycle on EOF = True`) lặp lại cùng một `email`, nên kết hợp **JSON Extractor** (`$..[?(@.status=='pending')].id`) ở Bước 2 (với mỗi user được seed nhiều đơn `pending`) hoặc bổ sung bước pre-condition `POST /api/checkout` dùng `${total_amount}` và `${shipping_address}` từ CSV để luôn có đơn `pending` mới cho Bước 3.
