@@ -202,8 +202,8 @@ File dữ liệu mẫu gồm **120 dòng dữ liệu** (`perf_user_001` → `per
 | **Ignore first line** | `True` | Bỏ qua dòng header đầu tiên khi đọc dữ liệu. |
 | **Delimiter** | `,` | Ký tự phân tách cột chuẩn CSV. |
 | **Allow quoted data?** | `True` | **Bắt buộc bật** vì cột `shipping_address` chứa dấu phẩy được bọc trong dấu nháy kép `"..."`. |
-| **Recycle on EOF?** | `True` | Cho phép quay vòng lại từ dòng 1 khi số lượt chạy/VUs vượt quá 120 (cần thiết cho Load chạy nhiều vòng, Stress 300 VUs và Spike 250 VUs). |
+| **Recycle on EOF?** | `True` | Cho phép quay vòng lại từ dòng 1 khi số lượt chạy/VUs vượt quá 120 (cần thiết cho Load chạy nhiều vòng, Stress 120 VUs và Spike 120 VUs). |
 | **Stop thread on EOF?** | `False` | Không dừng sớm Thread Group khi đọc hết 120 dòng. |
 | **Sharing mode** | `All threads` | Phân bổ tuần tự từng dòng cho các VU đồng thời để giảm xung đột cùng tài khoản. |
 
-> **Lưu ý khi dùng 120 dòng cho Stress (`300 VUs`) và Spike (`250 VUs`):** Do `PUT /api/orders/:id/cancel` chỉ hủy được 1 lần trên mỗi đơn `pending`, khi JMeter quay vòng (`Recycle on EOF = True`) lặp lại cùng một `email`, nên kết hợp **JSON Extractor** (`$..[?(@.status=='pending')].id`) ở Bước 2 (với mỗi user được seed nhiều đơn `pending`) hoặc bổ sung bước pre-condition `POST /api/checkout` dùng `${total_amount}` và `${shipping_address}` từ CSV để luôn có đơn `pending` mới cho Bước 3.
+> **Lưu ý khi dùng 120 dòng cho Stress (`120 VUs`) và Spike (`120 VUs`):** Do `PUT /api/orders/:id/cancel` chỉ hủy được 1 lần trên mỗi đơn `pending`, khi JMeter quay vòng (`Recycle on EOF = True`) lặp lại cùng một `email`, nên kết hợp **JSON Extractor** (`$..[?(@.status=='pending')].id`) ở Bước 2 (với mỗi user được seed nhiều đơn `pending`) hoặc bổ sung bước pre-condition `POST /api/checkout` dùng `${total_amount}` và `${shipping_address}` từ CSV để luôn có đơn `pending` mới cho Bước 3.
