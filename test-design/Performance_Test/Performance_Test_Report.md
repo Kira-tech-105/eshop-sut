@@ -4,10 +4,10 @@
 > **Luồng nghiệp vụ E2E:** `POST /api/login` (`FR-02`) → `GET /api/orders/my-orders` (`FR-11`) → `PUT /api/orders/:id/cancel` (`FR-10`)  
 > **Dữ liệu kiểm thử:** `120` tài khoản test × `40` đơn hàng `pending` = `4,800` đơn hàng mồi (nạp lại sạch qua `backend/seed_perf_data.js` trước mỗi kịch bản)  
 > **Nguồn dữ liệu phân tích:** Các file log `.jtl` và HTML Dashboard trong `test-design/Performance_Test/results/`:
-> - [load_result.jtl](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/test-design/Performance_Test/results/load_result.jtl) (`25 VUs`, `150s`, `100%` tài khoản hợp lệ)
-> - [stress_result.jtl](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/test-design/Performance_Test/results/stress_result.jtl) (`0 → 120 VUs`, `240s`, `95%` hợp lệ / `5%` sai mật khẩu)
-> - [spike_result.jtl](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/test-design/Performance_Test/results/spike_result.jtl) (`10 → 120 → 10 VUs`, `180s`, `95%` hợp lệ / `5%` sai mật khẩu)
-> - [endurance_result.jtl](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/test-design/Performance_Test/results/endurance_result.jtl) (`20 VUs`, `720s / 12 phút`, `100%` tài khoản hợp lệ)
+> - [load_result.jtl] (`25 VUs`, `150s`, `100%` tài khoản hợp lệ)
+> - [stress_result.jtl] (`0 → 120 VUs`, `240s`, `95%` hợp lệ / `5%` sai mật khẩu)
+> - [spike_result.jtl] (`10 → 120 → 10 VUs`, `180s`, `95%` hợp lệ / `5%` sai mật khẩu)
+> - [endurance_result.jtl] (`20 VUs`, `720s / 12 phút`, `100%` tài khoản hợp lệ)
 
 ---
 
@@ -120,14 +120,14 @@
 
 1. **Điểm nghẽn hiệu năng chính (#1) — `PUT /api/orders/:id/cancel` (`FR-10` — Transactional):**
    - Trong cả 4 kịch bản, đây luôn là API chậm nhất: `Avg` từ **`4.91 – 8.97 ms`**, `p95` từ **`8 – 13 ms`**, `Max` lên đến **`49 ms`** — **chậm gấp `2.2x – 2.7x` so với `GET /api/orders/my-orders`** (`1.86 – 3.29 ms`) và **gấp `~2.1x` so với `POST /api/login`** (`2.37 – 4.04 ms`).
-   - **Nguyên nhân gốc trong mã nguồn ([server.js](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/backend/server.js#L321-L342)):**
+   - **Nguyên nhân gốc trong mã nguồn ([server.js]):**
      - Mỗi request thực hiện **2 câu truy vấn nối tiếp** (`SELECT * FROM orders WHERE id = ? AND user_id = ?` → kiểm tra trạng thái → `UPDATE orders SET status = 'canceled' WHERE id = ?`) bên cạnh bước xác minh JWT.
      - SQLite đang chạy ở chế độ **Rollback Journal mặc định** (chưa bật `PRAGMA journal_mode = WAL` và chưa cấu hình `PRAGMA busy_timeout`), khiến mỗi thao tác `UPDATE` phải chiếm **khóa ghi độc quyền toàn file (File-level Exclusive Lock)** và thực hiện đồng bộ đĩa (`fsync`). Khi số lượng concurrent writes vượt ngưỡng cao hơn (ví dụ `> 200–300 RPS`), đây sẽ là vị trí đầu tiên phát sinh lỗi `SQLITE_BUSY: database is locked`.
-2. **Điểm nghẽn tiềm ẩn theo quy mô dữ liệu (#2) — Thiếu Index CSDL ([database.js](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/backend/database.js#L50-L81)):**
+2. **Điểm nghẽn tiềm ẩn theo quy mô dữ liệu (#2) — Thiếu Index CSDL ([database.js]):**
    - Bảng `orders` chưa có chỉ mục (Index) trên cột `user_id` và bảng `users` chưa có Index trên `email`.
    - Mọi lệnh `GET /api/orders/my-orders` (`WHERE user_id = ? ORDER BY id DESC`) và `POST /api/login` (`WHERE email = ?`) đều phải quét toàn bảng (**Full Table Scan**). Hiện tại bảng mới có `122` users và `4,800` orders nên độ trễ chỉ `2 – 3 ms`, nhưng khi dữ liệu thực tế tăng lên `100,000+` đơn hàng, API đọc sẽ chậm đi tuyến tính theo $O(N)$.
 3. **Điểm nghẽn CPU tiềm ẩn khi chuẩn hóa bảo mật (#3) — Mật khẩu đang lưu Plaintext (`SEC-01`):**
-   - Trong [server.js](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/backend/server.js#L46), `POST /api/login` đang so sánh chuỗi thuần `user.password === password` nên chỉ mất `2.37 – 4.04 ms`. Khi khắc phục lỗ hổng bảo mật bằng `bcrypt` / `argon2` (tốn `50 – 150 ms` CPU/request trên Event Loop đơn luồng của Node.js), `POST /api/login` sẽ nhanh chóng trở thành điểm nghẽn CPU chính ở mức tải `30 – 50 RPS`.
+   - Trong [server.js], `POST /api/login` đang so sánh chuỗi thuần `user.password === password` nên chỉ mất `2.37 – 4.04 ms`. Khi khắc phục lỗ hổng bảo mật bằng `bcrypt` / `argon2` (tốn `50 – 150 ms` CPU/request trên Event Loop đơn luồng của Node.js), `POST /api/login` sẽ nhanh chóng trở thành điểm nghẽn CPU chính ở mức tải `30 – 50 RPS`.
 
 ---
 
@@ -143,7 +143,7 @@
 | **Spike** | `01_FR-02_Login` | **`403`** | `144` | `4.62%` | `45.9s – 174.9s` | 6 tài khoản bị khóa suốt `180s` còn lại của bài test. |
 
 #### Phát hiện quan trọng từ dữ liệu log `.jtl` về lỗi triển khai cơ chế Lockout (`FR-02`)
-Phân tích dấu thời gian của `401` và `403` kết hợp đối chiếu [server.js](file:///d:/23-24/Year%20IV/1st%20Semester/KCPM/Project-App/eshop-sut/backend/server.js#L40-L64) chứng minh **4 sai lệch nghiệp vụ so với đặc tả `FR-02`**:
+Phân tích dấu thời gian của `401` và `403` kết hợp đối chiếu [server.js] chứng minh **4 sai lệch nghiệp vụ so với đặc tả `FR-02`**:
 1. **Khóa ngay ở lần sai thứ 2 thay vì thứ 3:** Code viết `newAttempts = user.login_attempts + 2` (tăng `+2` thay vì `+1`), nên 6 tài khoản sai trong Spike Test chỉ tạo đúng **`12` mã `401`** (`6 × 2`, từ `8.9s – 45.3s`) thay vì `18` mã (`6 × 3`) trước khi bị khóa.
 2. **Thời gian khóa thực tế là `180 giây` (3 phút) thay vì `30 giây`:** Code viết `Date.now() + 180000`. Bằng chứng trong Spike Test (`180s`): sau `45.3s` không có tài khoản nào được mở khóa lại; trong Stress Test (`240s`): đợt `401` thứ 2 chỉ xuất hiện ở `222.7s – 235.0s`, **đúng `+180 giây`** sau đợt khóa `40.1s – 53.2s`.
 3. **Không reset `login_attempts` khi hết thời gian khóa:** Sau khi hết `180 giây` khóa trong Stress Test (`222.7s – 235.0s`), `login_attempts` vẫn giữ giá trị `4` (chỉ reset khi đăng nhập đúng), nên chỉ cần **1 lần thử sai duy nhất** (`4 + 2 = 6 >= 3`), mỗi tài khoản lập tức bị khóa tiếp `180 giây` (vì vậy đợt 2 chỉ có đúng `6` mã `401`, tổng `12 + 6 = 18`).
