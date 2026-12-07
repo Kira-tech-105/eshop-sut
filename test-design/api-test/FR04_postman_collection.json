@@ -1,0 +1,2885 @@
+{
+  "info": {
+    "_postman_id": "f4040404-0001-4000-8000-23120090fr04",
+    "name": "EShop API Tests - FR04 (Quản lý hồ sơ cá nhân)",
+    "description": "Postman Collection v2.1.0 chứa toàn bộ 47 test case đã qua Audit của FR04 (TC01 - TC41b).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const studentId = pm.environment.get(\"student_id\") || pm.variables.get(\"student_id\") || \"23120090\";",
+          "pm.request.headers.upsert({",
+          "    key: \"X-Student-Id\",",
+          "    value: studentId",
+          "});",
+          "console.log(\"[Pre-request] Request:\", pm.info.requestName, \"| Added Header X-Student-Id:\", studentId);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. EP & BVA (TC01 - TC15)",
+      "item": [
+        {
+          "name": "TC01 - Lấy thông tin cá nhân thành công với Token hợp lệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Returns user profile without password\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.include.all.keys(\"id\", \"name\", \"email\", \"role\", \"shipping_address\", \"phone\");",
+                  "    pm.expect(jsonData).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC02 - Lấy thông tin cá nhân khi thiếu Header Authorization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message is Unauthorized\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC03 - Lấy thông tin cá nhân với Token không hợp lệ / hết hạn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message is Forbidden\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Forbidden\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid_or_expired_token"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC04 - Cập nhật hồ sơ cá nhân thành công với dữ liệu hợp lệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response confirms profile updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC05 - Cập nhật hồ sơ cá nhân khi thiếu Header Authorization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message is Unauthorized\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC06 - Cập nhật hồ sơ khi thiếu trường bắt buộc name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC07 - Cập nhật hồ sơ với Body rỗng {}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC08a - Cập nhật hồ sơ với giá trị rỗng cho trường name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC08b - Cập nhật hồ sơ với giá trị rỗng cho trường shipping_address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC08c - Cập nhật hồ sơ với giá trị rỗng cho trường phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC09a - Cập nhật hồ sơ với giá trị null cho trường name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null,\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC09b - Cập nhật hồ sơ với giá trị null cho trường shipping_address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": null,\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC09c - Cập nhật hồ sơ với giá trị null cho trường phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": null\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC10 - Cập nhật hồ sơ với dữ liệu sai kiểu (number/boolean thay vì string)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": 12345,\n  \"shipping_address\": true,\n  \"phone\": 912345678\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC11 - Cập nhật hồ sơ với phone sai định dạng (chứa ký tự chữ cái)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"09123abc78\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC12 - Cập nhật hồ sơ với giá trị biên dưới hợp lệ (name 1 ký tự, address 1 ký tự, phone 10 chữ số)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response confirms profile updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A\",\n  \"shipping_address\": \"1\",\n  \"phone\": \"0900000000\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC13 - Cập nhật hồ sơ với giá trị biên trên hợp lệ (name 100 ký tự, address 255 ký tự, phone 10 chữ số)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"name_100\", \"A\".repeat(100));",
+                  "pm.variables.set(\"address_255\", \"B\".repeat(255));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response confirms profile updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{name_100}}\",\n  \"shipping_address\": \"{{address_255}}\",\n  \"phone\": \"0999999999\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC14a - Cập nhật hồ sơ vượt giá trị biên trên (name 101 ký tự)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"name_101\", \"A\".repeat(101));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{name_101}}\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC14b - Cập nhật hồ sơ vượt giá trị biên trên (shipping_address 256 ký tự)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"address_256\", \"B\".repeat(256));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"{{address_256}}\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC15 - Cập nhật hồ sơ với phone dưới giá trị biên độ dài (9 chữ số)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"091234567\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. State Transitions (TC17 - TC22)",
+      "item": [
+        {
+          "name": "TC17 - Luồng hợp lệ liên tiếp: Đăng ký -> Đăng nhập -> Xem mặc định -> Cập nhật -> Xác nhận lại",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const email = \"tc17_\" + Date.now() + \"@eshop.com\";",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/register\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"TC17 User\", email: email, password: \"Password123!\" }) }",
+                  "}, function () {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: email, password: \"Password123!\" }) }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res.code === 200) {",
+                  "            pm.variables.set(\"tc17_token\", res.json().token);",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response confirms profile updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.variables.get(\"tc17_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"GET /api/users/me confirms updated profile data\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const profile = res.json();",
+                  "        pm.expect(profile.name).to.eql(\"Nguyen Van A\");",
+                  "        pm.expect(profile.shipping_address).to.eql(\"123 Le Loi, Q1, TP.HCM\");",
+                  "        pm.expect(profile.phone).to.eql(\"0912345678\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tc17_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC18 - Luồng hợp lệ liên tiếp: Cập nhật hồ sơ nhiều lần liên tiếp (ghi đè trạng thái Profile Updated)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"PUT\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + token },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"Tran Van B\", shipping_address: \"45 Nguyen Hue, Q1\", phone: \"0901234567\" }) }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response confirms profile updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"GET /api/users/me reflects latest update without changing role\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const profile = res.json();",
+                  "        pm.expect(profile.name).to.eql(\"Tran Van B Updated\");",
+                  "        pm.expect(profile.shipping_address).to.eql(\"99 Hai Ba Trung, Q3\");",
+                  "        pm.expect(profile.phone).to.eql(\"0987654321\");",
+                  "        pm.expect(profile.role).to.eql(\"user\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tran Van B Updated\",\n  \"shipping_address\": \"99 Hai Ba Trung, Q3\",\n  \"phone\": \"0987654321\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC19 - Bảo toàn trạng thái cũ khi cập nhật thất bại (không ghi đè dữ liệu lỗi)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"PUT\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + token },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"Nguyen Van A\", shipping_address: \"123 Le Loi, Q1, TP.HCM\", phone: \"0912345678\" }) }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Previous valid profile state is preserved\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const profile = res.json();",
+                  "        pm.expect(profile.name).to.eql(\"Nguyen Van A\");",
+                  "        pm.expect(profile.phone).to.eql(\"0912345678\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"shipping_address\": null,\n  \"phone\": \"abc\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC21 - Thao tác trên tài khoản đã bị xóa / không tồn tại bằng Token cũ",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "const email = \"tc21_del_\" + Date.now() + \"@eshop.com\";",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/register\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"Delete Me\", email: email, password: \"Password123!\" }) }",
+                  "}, function () {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: email, password: \"Password123!\" }) }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res.code === 200) {",
+                  "            const data = res.json();",
+                  "            pm.variables.set(\"tc21_deleted_token\", data.token);",
+                  "            pm.sendRequest({",
+                  "                url: baseUrl + \"/api/admin/users/\" + data.user.id,",
+                  "                method: \"DELETE\",",
+                  "                header: { \"Authorization\": \"Bearer \" + adminToken }",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [401, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tc21_deleted_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ghost User\",\n  \"shipping_address\": \"Unknown\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC22 - Thao tác cập nhật hồ sơ khi tài khoản đang ở trạng thái bị khóa (Locked)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const email = \"tc22_lock_\" + Date.now() + \"@eshop.com\";",
+                  "function sendWrongLogin(attempt) {",
+                  "    if (attempt > 5) return;",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: email, password: \"WrongPassword!\" }) }",
+                  "    }, function () {",
+                  "        sendWrongLogin(attempt + 1);",
+                  "    });",
+                  "}",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/register\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"Lock Me\", email: email, password: \"Password123!\" }) }",
+                  "}, function () {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: email, password: \"Password123!\" }) }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res.code === 200) {",
+                  "            pm.variables.set(\"tc22_locked_token\", res.json().token);",
+                  "            sendWrongLogin(1);",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tc22_locked_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Locked User\",\n  \"shipping_address\": \"123 Le Loi\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Security Testing (TC23 - TC30)",
+      "item": [
+        {
+          "name": "TC23 - Thiếu Token hoặc sai định dạng Header Authorization (không có tiền tố Bearer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message is Unauthorized\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC24 - Sử dụng Token đã hết hạn hoặc bị giả mạo chữ ký (JWT Tampering / alg: none)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [401, 403]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpZCI6MSwicm9sZSI6ImFkbWluIn0."
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC25 - Leo thang đặc quyền (Privilege Escalation / Mass Assignment) - tự nâng quyền admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"User role remains user after mass assignment attempt\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().role).to.eql(\"user\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Normal User\",\n  \"shipping_address\": \"123 Le Loi\",\n  \"phone\": \"0912345678\",\n  \"role\": \"admin\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC26 - Lỗ hổng IDOR - Dùng Token của User A để sửa hồ sơ của User B (id=1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me?id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1,\n  \"user_id\": 1,\n  \"name\": \"Hacked Admin\",\n  \"shipping_address\": \"Fake Address\",\n  \"phone\": \"0999999999\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC27 - Tấn công SQL Injection vào trường name nhằm thay đổi cột role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"No SQL 500 error\", function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(500);",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Role is not escalated by SQL injection\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.json().role).to.eql(\"user\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A', role='admin' WHERE id=2 --\",\n  \"shipping_address\": \"123 Le Loi\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC28 - Tấn công SQL Injection (Destructive Query) vào trường shipping_address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"No SQL 500 error exposed\", function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(500);",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Users table remains intact after SQLi payload\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi'; DROP TABLE users; --\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC29 - Tấn công Stored XSS (thẻ <script>) vào trường name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    pm.test(\"XSS payload rejected with error message\", function () {",
+                  "        pm.expect(pm.response.json()).to.have.property(\"error\");",
+                  "    });",
+                  "} else {",
+                  "    const baseUrl = pm.environment.get(\"base_url\");",
+                  "    const token = pm.environment.get(\"user_token\");",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/users/me\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Authorization\": \"Bearer \" + token }",
+                  "    }, function (err, res) {",
+                  "        pm.test(\"Stored XSS <script> payload is sanitized on GET /api/users/me\", function () {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.json().name).to.not.include(\"<script>\");",
+                  "        });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"<script>alert('XSS')</script>\",\n  \"shipping_address\": \"123 Le Loi\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC30 - Tấn công Stored XSS (Event Handler <img onerror>) vào trường shipping_address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    pm.test(\"XSS event handler rejected with error message\", function () {",
+                  "        pm.expect(pm.response.json()).to.have.property(\"error\");",
+                  "    });",
+                  "} else {",
+                  "    const baseUrl = pm.environment.get(\"base_url\");",
+                  "    const token = pm.environment.get(\"user_token\");",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/users/me\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Authorization\": \"Bearer \" + token }",
+                  "    }, function (err, res) {",
+                  "        pm.test(\"Stored XSS onerror payload is sanitized on GET /api/users/me\", function () {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.json().shipping_address).to.not.include(\"onerror=\");",
+                  "        });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"<img src=x onerror=alert(document.cookie)>\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. JSON Schema Validation (TC31 - TC36)",
+      "item": [
+        {
+          "name": "TC31 - Xác minh JSON Schema phản hồi thành công của GET /api/users/me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"GET /api/users/me matches expected JSON schema and data types\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData.id).to.be.a(\"number\");",
+                  "    pm.expect(jsonData.name).to.be.a(\"string\");",
+                  "    pm.expect(jsonData.email).to.be.a(\"string\");",
+                  "    pm.expect(jsonData.role).to.be.a(\"string\");",
+                  "    pm.expect(jsonData.shipping_address === null || typeof jsonData.shipping_address === \"string\").to.be.true;",
+                  "    pm.expect(jsonData.phone === null || typeof jsonData.phone === \"string\").to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC32 - Xác minh phản hồi GET /api/users/me không dư thừa dữ liệu nhạy cảm / trường nội bộ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response does not expose sensitive/internal fields\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.not.have.property(\"password\");",
+                  "    pm.expect(jsonData).to.not.have.property(\"reset_token\");",
+                  "    pm.expect(jsonData).to.not.have.property(\"login_attempts\");",
+                  "    pm.expect(jsonData).to.not.have.property(\"locked_until\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC33 - Xác minh JSON Schema phản hồi thành công của PUT /api/users/me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"PUT /api/users/me matches schema { message: string } without sensitive data\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.all.keys(\"message\");",
+                  "    pm.expect(jsonData.message).to.be.a(\"string\").and.is.not.empty;",
+                  "    pm.expect(jsonData).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC34 - Xác minh cấu trúc JSON báo lỗi nhất quán khi dữ liệu không hợp lệ (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"shipping_address\": null,\n  \"phone\": \"invalid\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC35a - Xác minh cấu trúc JSON báo lỗi nhất quán khi lỗi xác thực (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message equals Unauthorized\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC35b - Xác minh cấu trúc JSON báo lỗi nhất quán khi lỗi phân quyền (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message equals Forbidden\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Forbidden\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid_token"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC36 - Kiểm tra JSON Error Schema khi user của Token đã bị xóa khỏi hệ thống (404)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "const email = \"tc36_del_\" + Date.now() + \"@eshop.com\";",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/register\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"TC36 Delete\", email: email, password: \"Password123!\" }) }",
+                  "}, function () {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: email, password: \"Password123!\" }) }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res.code === 200) {",
+                  "            const data = res.json();",
+                  "            pm.variables.set(\"tc36_deleted_token\", data.token);",
+                  "            pm.sendRequest({",
+                  "                url: baseUrl + \"/api/admin/users/\" + data.user.id,",
+                  "                method: \"DELETE\",",
+                  "                header: { \"Authorization\": \"Bearer \" + adminToken }",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tc36_deleted_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Extended Audit Cases (TC37 - TC41b)",
+      "item": [
+        {
+          "name": "TC37 - Cố tình ghi đè các trường nhạy cảm khác (email, password, login_attempts, locked_until)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400, 403]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400, 403]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Email is not overwritten\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.json().email).to.not.eql(\"admin_takeover@eshop.com\");",
+                  "    });",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: res.json().email, password: \"hacked123\" }) }",
+                  "    }, function (err2, loginRes) {",
+                  "        pm.test(\"Password is not overwritten (login with hacked123 returns 401)\", function () {",
+                  "            pm.expect(err2).to.be.null;",
+                  "            pm.expect(loginRes.code).to.eql(401);",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\",\n  \"email\": \"admin_takeover@eshop.com\",\n  \"password\": \"hacked123\",\n  \"login_attempts\": 0,\n  \"locked_until\": null\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC38 - Sử dụng JWT cũ còn hạn sau khi đặt lại mật khẩu thành công (Session Invalidation)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const email = \"tc38_reset_\" + Date.now() + \"@eshop.com\";",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/register\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"TC38 User\", email: email, password: \"Password123!\" }) }",
+                  "}, function () {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/login\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify({ email: email, password: \"Password123!\" }) }",
+                  "    }, function (err, loginRes) {",
+                  "        if (!err && loginRes.code === 200) {",
+                  "            pm.variables.set(\"tc38_old_token\", loginRes.json().token);",
+                  "            pm.sendRequest({",
+                  "                url: baseUrl + \"/api/forgot-password\",",
+                  "                method: \"POST\",",
+                  "                header: { \"Content-Type\": \"application/json\" },",
+                  "                body: { mode: \"raw\", raw: JSON.stringify({ email: email }) }",
+                  "            }, function (err2, forgotRes) {",
+                  "                if (!err2 && forgotRes.code === 200) {",
+                  "                    pm.sendRequest({",
+                  "                        url: baseUrl + \"/api/reset-password\",",
+                  "                        method: \"POST\",",
+                  "                        header: { \"Content-Type\": \"application/json\" },",
+                  "                        body: { mode: \"raw\", raw: JSON.stringify({ email: email, resetToken: forgotRes.json().resetToken, newPassword: \"NewPassword123!\" }) }",
+                  "                    });",
+                  "                }",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tc38_old_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Stale Session\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC39 - Idempotency / Self-Update: Cập nhật lặp lại với đúng giá trị hiện tại của hồ sơ",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"PUT\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + token },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"Nguyen Van A\", shipping_address: \"123 Le Loi, Q1, TP.HCM\", phone: \"0912345678\" }) }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response confirms profile updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const token = pm.environment.get(\"user_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/users/me\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + token }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"GET /api/users/me keeps exact same profile data\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const profile = res.json();",
+                  "        pm.expect(profile.name).to.eql(\"Nguyen Van A\");",
+                  "        pm.expect(profile.shipping_address).to.eql(\"123 Le Loi, Q1, TP.HCM\");",
+                  "        pm.expect(profile.phone).to.eql(\"0912345678\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC40a - Cập nhật trường name chỉ chứa khoảng trắng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"     \",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC40b - Cập nhật trường shipping_address chỉ chứa khoảng trắng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"     \",\n  \"phone\": \"0912345678\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC41 - Cập nhật phone vượt biên trên độ dài (11 chữ số)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"09123456789\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC41b - Cập nhật phone đủ 10 chữ số nhưng không bắt đầu bằng 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van A\",\n  \"shipping_address\": \"123 Le Loi, Q1, TP.HCM\",\n  \"phone\": \"1912345678\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

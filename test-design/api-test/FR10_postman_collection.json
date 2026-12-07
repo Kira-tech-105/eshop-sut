@@ -1,0 +1,3383 @@
+{
+  "info": {
+    "_postman_id": "f1010101-0002-4000-8000-23120090fr10",
+    "name": "EShop API Tests - FR10 (Quản lý trạng thái & Hủy đơn hàng)",
+    "description": "Postman Collection v2.1.0 chứa toàn bộ 50 test case đã qua Audit của FR10 (TC01 - TC45).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const studentId = pm.environment.get(\"student_id\") || pm.variables.get(\"student_id\") || \"23120090\";",
+          "pm.request.headers.upsert({",
+          "    key: \"X-Student-Id\",",
+          "    value: studentId",
+          "});",
+          "console.log(\"[Pre-request] Request:\", pm.info.requestName, \"| Added Header X-Student-Id:\", studentId);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. EP & BVA (TC01 - TC16)",
+      "item": [
+        {
+          "name": "TC01 - User hủy đơn hàng thành công tại giá trị biên dưới (trạng thái pending)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc01_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order canceled successfully'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order canceled successfully\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc01_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc01_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC02 - User hủy đơn hàng thành công khi đơn hàng ở trạng thái confirmed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc02_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order canceled successfully'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order canceled successfully\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc02_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc02_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC03 - User hủy đơn hàng khi thiếu Header Authorization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message is Unauthorized\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Unauthorized\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id_valid}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id_valid}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC04 - User hủy đơn hàng với Path Param id = 0 (dưới biên dưới)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/0/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "0",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC05 - User hủy đơn hàng với Path Param id sai kiểu dữ liệu (abc)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/abc/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "abc",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC06 - User hủy đơn hàng với Path Param id = 999999 (vượt biên trên / không tồn tại)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Error message is Order not found\", function () {",
+                  "    pm.expect(pm.response.json().error).to.eql(\"Order not found\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/999999/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "999999",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC07 - Admin cập nhật trạng thái đơn hàng hợp lệ từ pending sang confirmed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc07_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order status updated'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order status updated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc07_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc07_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC08 - Admin cập nhật trạng thái đơn hàng hợp lệ từ confirmed sang shipping",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc08_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order status updated'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order status updated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc08_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc08_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"shipping\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC09 - Admin cập nhật trạng thái với Body rỗng {} (thiếu trường bắt buộc status)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC10 - Admin cập nhật trạng thái với status là chuỗi rỗng (biên dưới - 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC11 - Admin cập nhật trạng thái với status có giá trị null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": null\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC12 - Admin cập nhật trạng thái với status sai kiểu dữ liệu (number 123)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 123\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC13 - Admin cập nhật trạng thái với giá trị ngoài tập Enum (completed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC14 - Admin cập nhật trạng thái với status sai hoa/thường (CONFIRMED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC15 - Admin cập nhật trạng thái với status vượt biên độ dài (256 ký tự)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"status_256\", \"A\".repeat(256));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"{{status_256}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC16 - Admin cập nhật trạng thái với Path Param id = -5 (số âm, ngoài biên dưới)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/-5/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "-5",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. State Transitions (TC17 - TC22)",
+      "item": [
+        {
+          "name": "TC17 - Luồng chuyển đổi hợp lệ liên tiếp: pending -> confirmed -> shipping -> delivered",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc17_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {",
+                  "            pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"shipping\" }) } }, function () {});",
+                  "        });",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order status updated'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order status updated\");",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc17_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Final order status is delivered\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"delivered\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc17_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc17_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delivered\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC18 - Luồng chuyển đổi hợp lệ kết hợp Admin & User: pending -> confirmed -> canceled",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc18_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order canceled successfully'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order canceled successfully\");",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc18_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status is now canceled\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"canceled\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc18_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc18_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC19 - Nhảy cóc trạng thái bất hợp lệ: pending -> delivered",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc19_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc19_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order remains pending\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"pending\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc19_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc19_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delivered\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC20 - Hành động bất hợp lệ: User hủy đơn hàng khi đơn hàng đang giao (shipping)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc20_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {",
+                  "            pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"shipping\" }) } }, function () {});",
+                  "        });",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc20_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order remains shipping\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"shipping\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc20_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc20_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC21 - Thao tác bất hợp lệ trên đơn đã hủy (canceled): Admin chuyển sang delivered",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc21_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/orders/\" + oid + \"/cancel\", method: \"PUT\", header: { \"Authorization\": \"Bearer \" + ownerToken } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc21_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Canceled order cannot transition to delivered\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"canceled\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc21_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc21_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delivered\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC22 - Chuyển ngược trạng thái bất hợp lệ trên đơn đã giao (delivered -> shipping)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc22_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {",
+                  "            pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"shipping\" }) } }, function () {",
+                  "                pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"delivered\" }) } }, function () {});",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc22_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Delivered order remains delivered\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"delivered\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc22_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc22_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"shipping\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Security Testing (TC23 - TC30)",
+      "item": [
+        {
+          "name": "TC23 - Thiếu tiền tố Bearer trong Header Authorization trên API Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC24 - Sử dụng Token đã hết hạn hoặc bị giả mạo chữ ký khi hủy đơn hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [401, 403]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpZCI6Miwicm9sZSI6InVzZXIifQ."
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id_valid}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id_valid}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC25 - Leo thang đặc quyền (BFLA) - Dùng Token User thường gọi API Admin cập nhật trạng thái",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC26 - Lỗ hổng IDOR - User A dùng Token của mình hủy đơn hàng thuộc về User B",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_b_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc26_user_b_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [403, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_b_token\");",
+                  "const oid = pm.variables.get(\"tc26_user_b_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"User B order remains pending\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"pending\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc26_user_b_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc26_user_b_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC27 - Tấn công SQL Injection vào Path Param id nhằm hủy hàng loạt đơn hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/1%20OR%201=1/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "1%20OR%201=1",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC28 - Tấn công SQL Injection (Destructive Query) vào trường status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed'; DROP TABLE orders; --\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC29 - Tấn công XSS (thẻ <script>) vào trường status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Response does not reflect unescaped <script> tag\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include(\"<script>\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"<script>alert('XSS')</script>\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC30 - Tấn công XSS (Event Handler <img onerror>) vào trường status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "pm.test(\"Response does not reflect unescaped onerror handler\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include(\"onerror=\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"<img src=x onerror=alert(document.cookie)>\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. JSON Schema Validation (TC31 - TC36b)",
+      "item": [
+        {
+          "name": "TC31 - Xác minh JSON Schema phản hồi thành công (200 OK) của PUT /api/orders/:id/cancel",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc31_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Matches schema { message: string } and contains no sensitive fields\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.all.keys(\"message\");",
+                  "    pm.expect(jsonData.message).to.be.a(\"string\").and.is.not.empty;",
+                  "    pm.expect(jsonData).to.not.have.property(\"password\");",
+                  "    pm.expect(jsonData).to.not.have.property(\"token\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc31_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc31_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC32 - Xác minh JSON Schema phản hồi thành công (200 OK) của PUT /api/admin/orders/:id/status",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc32_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Matches schema { message: string } and contains no sensitive fields\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.all.keys(\"message\");",
+                  "    pm.expect(jsonData.message).to.be.a(\"string\").and.is.not.empty;",
+                  "    pm.expect(jsonData).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc32_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc32_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC33a - Xác minh cấu trúc JSON báo lỗi chuẩn (400) của API Admin cập nhật trạng thái",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc33a_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc33a_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc33a_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delivered\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC33b - Xác minh cấu trúc JSON báo lỗi chuẩn (400) của API User hủy đơn đã giao",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc33b_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {",
+                  "            pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"shipping\" }) } }, function () {",
+                  "                pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"delivered\" }) } }, function () {});",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc33b_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc33b_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC34a - Xác minh cấu trúc JSON báo lỗi (401) khi thiếu xác thực trên API User hủy đơn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id_valid}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id_valid}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC34b - Xác minh cấu trúc JSON báo lỗi (401) khi thiếu xác thực trên API Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC35a - Xác minh cấu trúc JSON báo lỗi khi Token không hợp lệ trên API Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [401, 403]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid_token_format"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC35b - Xác minh cấu trúc JSON báo lỗi phân quyền (403) khi User thường gọi API Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC36a - Xác minh cấu trúc JSON báo lỗi (404) khi đơn không tồn tại trên API User hủy đơn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/999999/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "999999",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC36b - Xác minh cấu trúc JSON báo lỗi (404) khi đơn không tồn tại trên API Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/999999/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "999999",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Extended Audit Cases (TC37 - TC45)",
+      "item": [
+        {
+          "name": "TC37 - Hủy lặp lại đơn hàng đã ở trạng thái canceled (canceled -> canceled)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc37_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/orders/\" + oid + \"/cancel\", method: \"PUT\", header: { \"Authorization\": \"Bearer \" + ownerToken } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{tc37_order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{tc37_order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC38a - Nhảy cóc 1 bước trạng thái bất hợp lệ: pending -> shipping",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc38a_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc38a_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status stays pending\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"pending\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc38a_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc38a_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"shipping\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC38b - Nhảy cóc 1 bước trạng thái bất hợp lệ: confirmed -> delivered",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc38b_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc38b_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status stays confirmed\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"confirmed\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc38b_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc38b_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delivered\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC39 - Admin ép hủy đơn đang giao bất hợp lệ (shipping -> canceled)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc39_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {",
+                  "            pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"shipping\" }) } }, function () {});",
+                  "        });",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc39_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status stays shipping\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"shipping\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc39_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc39_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"canceled\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC40 - Quay ngược trạng thái bất hợp lệ từ trạng thái trung gian (shipping -> confirmed)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc40_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {",
+                  "            pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"shipping\" }) } }, function () {});",
+                  "        });",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc40_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status stays shipping\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"shipping\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc40_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc40_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC41 - Admin hủy đơn hàng hợp lệ (pending -> canceled) qua API cập nhật trạng thái",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc41_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response message is 'Order status updated'\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"message\").that.eql(\"Order status updated\");",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc41_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status updated to canceled\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"canceled\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc41_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc41_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"canceled\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC42 - Tự chuyển trạng thái trùng với trạng thái hiện tại (confirmed -> confirmed)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc42_order_id\", String(oid));",
+                  "        pm.sendRequest({ url: baseUrl + \"/api/admin/orders/\" + oid + \"/status\", method: \"PUT\", header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + adminToken }, body: { mode: \"raw\", raw: JSON.stringify({ status: \"confirmed\" }) } }, function () {});",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc42_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"Order status remains confirmed\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status).to.eql(\"confirmed\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc42_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc42_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC43 - Bảo mật Mass Assignment - Gửi kèm total_amount và user_id khi Admin cập nhật trạng thái",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const ownerToken = pm.environment.get(\"user_token\");",
+                  "const adminToken = pm.environment.get(\"admin_token\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/checkout\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + ownerToken },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ total_amount: 500000, shipping_address: \"123 Le Loi, Q1, TP.HCM\" }) }",
+                  "}, function (err, res) {",
+                  "    if (!err && (res.code === 200 || res.code === 201)) {",
+                  "        const oid = res.json().orderId || res.json().id;",
+                  "        pm.variables.set(\"tc43_order_id\", String(oid));",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [200, 400]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "const baseUrl = pm.environment.get(\"base_url\");",
+                  "const verifyToken = pm.environment.get(\"user_token\");",
+                  "const oid = pm.variables.get(\"tc43_order_id\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/orders/\" + oid,",
+                  "    method: \"GET\",",
+                  "    header: { \"Authorization\": \"Bearer \" + verifyToken }",
+                  "}, function (err, res) {",
+                  "    pm.test(\"total_amount and user_id are not overwritten\", function () {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const order = res.json();",
+                  "        pm.expect(order.total_amount).to.eql(500000);",
+                  "        pm.expect(order.user_id).to.not.eql(999);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{tc43_order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{tc43_order_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\",\n  \"total_amount\": 0,\n  \"user_id\": 999\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC44 - Kiểm thử Path Param id là số thực (1.5) - phát hiện lỗi parseInt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is one of [400, 404]\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/1.5/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "1.5",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TC45 - Kiểm thử status chỉ chứa khoảng trắng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "pm.test(\"Response matches JSON error schema { error: string }\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an(\"object\");",
+                  "    pm.expect(jsonData).to.have.property(\"error\").that.is.a(\"string\").and.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/orders/{{order_id_valid}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders",
+                "{{order_id_valid}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"   \"\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
