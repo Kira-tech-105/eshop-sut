@@ -1,0 +1,229 @@
+{
+  "feature": "FR-04: Quản lý hồ sơ cá nhân",
+  "source": {
+    "spec": "README.md (FR-04, SEC-02, SEC-04, SEC-06)",
+    "frontend": "frontend-web/src/pages/Profile.jsx, frontend-web/src/App.jsx, frontend-web/src/context/AuthContext.jsx",
+    "backend": "backend/server.js (GET /api/users/me, PUT /api/users/me)"
+  },
+  "testCases": [
+    {
+      "id": "FR04-TC01",
+      "title": "Cập nhật đầy đủ hồ sơ cá nhân với dữ liệu hợp lệ (SĐT 10 chữ số bắt đầu bằng 0)",
+      "type": "positive",
+      "input": {
+        "authenticated": true,
+        "name": "Nguyen Van An",
+        "phone": "0912345678",
+        "shipping_address": "123 Nguyen Hue, Quan 1, TP.HCM"
+      },
+      "expectedResult": "Cập nhật hồ sơ thành công, hiển thị thông báo thành công; sau khi tải lại trang hoặc gọi GET /api/users/me, dữ liệu Họ Tên, Số điện thoại và Địa chỉ giao hàng mới được lưu chính xác."
+    },
+    {
+      "id": "FR04-TC02",
+      "title": "Cập nhật hồ sơ với Họ Tên tiếng Việt có dấu, SĐT 11 chữ số và địa chỉ có ký tự đặc biệt hợp lệ",
+      "type": "positive",
+      "input": {
+        "authenticated": true,
+        "name": "Trần Thị Minh Thư",
+        "phone": "02838123456",
+        "shipping_address": "Số 45/12B, Đường Lê Lợi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
+      },
+      "expectedResult": "Cập nhật thành công, dữ liệu Unicode tiếng Việt và địa chỉ có dấu '/', ',' được lưu và hiển thị nguyên vẹn không lỗi font."
+    },
+    {
+      "id": "FR04-TC03",
+      "title": "Kiểm tra trường Email hiển thị đúng và bị vô hiệu hóa không cho chỉnh sửa trên giao diện",
+      "type": "positive",
+      "input": {
+        "authenticated": true,
+        "expectedEmail": "test@eshop.com"
+      },
+      "expectedResult": "Ô nhập Email trên trang /profile hiển thị đúng 'test@eshop.com' và có thuộc tính disabled, người dùng không thể sửa giá trị qua giao diện."
+    },
+    {
+      "id": "FR04-TC04",
+      "title": "Biên dưới hợp lệ của Số điện thoại: đúng 10 chữ số bắt đầu bằng 0",
+      "type": "boundary",
+      "input": {
+        "authenticated": true,
+        "name": "Test User Boundary 10",
+        "phone": "0900000000",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống chấp nhận số điện thoại 10 chữ số bắt đầu bằng '0' và cập nhật hồ sơ thành công."
+    },
+    {
+      "id": "FR04-TC05",
+      "title": "Biên trên hợp lệ của Số điện thoại: đúng 11 chữ số bắt đầu bằng 0",
+      "type": "boundary",
+      "input": {
+        "authenticated": true,
+        "name": "Test User Boundary 11",
+        "phone": "01234567890",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống chấp nhận số điện thoại 11 chữ số bắt đầu bằng '0' và cập nhật hồ sơ thành công."
+    },
+    {
+      "id": "FR04-TC06",
+      "title": "Dưới biên không hợp lệ của Số điện thoại: 9 chữ số bắt đầu bằng 0",
+      "type": "boundary",
+      "input": {
+        "authenticated": true,
+        "name": "Test User Short Phone",
+        "phone": "091234567",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống từ chối cập nhật, hiển thị thông báo lỗi định dạng số điện thoại và không ghi đè dữ liệu trong CSDL.",
+      "expectedError": "Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 10-11 chữ số)"
+    },
+    {
+      "id": "FR04-TC07",
+      "title": "Vượt biên không hợp lệ của Số điện thoại: 12 chữ số bắt đầu bằng 0",
+      "type": "boundary",
+      "input": {
+        "authenticated": true,
+        "name": "Test User Long Phone",
+        "phone": "091234567890",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống từ chối cập nhật, hiển thị thông báo lỗi định dạng số điện thoại và không ghi đè dữ liệu trong CSDL.",
+      "expectedError": "Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 10-11 chữ số)"
+    },
+    {
+      "id": "FR04-TC08",
+      "title": "Số điện thoại 10 chữ số nhưng không bắt đầu bằng số 0",
+      "type": "negative",
+      "input": {
+        "authenticated": true,
+        "name": "Test User NonZero Phone",
+        "phone": "1912345678",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống từ chối cập nhật vì số điện thoại phải bắt đầu bằng chữ số '0' theo đặc tả FR-04.",
+      "expectedError": "Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 10-11 chữ số)"
+    },
+    {
+      "id": "FR04-TC09",
+      "title": "Số điện thoại chứa chữ cái và ký tự đặc biệt",
+      "type": "negative",
+      "input": {
+        "authenticated": true,
+        "name": "Test User Alpha Phone",
+        "phone": "09123abc78",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống từ chối cập nhật do số điện thoại chứa ký tự không phải chữ số.",
+      "expectedError": "Số điện thoại không hợp lệ (chỉ được chứa chữ số)"
+    },
+    {
+      "id": "FR04-TC10",
+      "title": "Bỏ trống trường Họ Tên khi cập nhật hồ sơ",
+      "type": "negative",
+      "input": {
+        "authenticated": true,
+        "name": "",
+        "phone": "0912345678",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Form không cho phép submit (HTML5 required validation) và/hoặc backend từ chối cập nhật khi Họ Tên rỗng.",
+      "expectedError": "Họ Tên là trường bắt buộc, không được để trống"
+    },
+    {
+      "id": "FR04-TC11",
+      "title": "Nhập Họ Tên chỉ gồm khoảng trắng",
+      "type": "negative",
+      "input": {
+        "authenticated": true,
+        "name": "     ",
+        "phone": "0912345678",
+        "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expectedResult": "Hệ thống từ chối cập nhật vì Họ Tên không có ký tự hợp lệ sau khi trim.",
+      "expectedError": "Họ Tên không hợp lệ (không được chỉ chứa khoảng trắng)"
+    },
+    {
+      "id": "FR04-TC12",
+      "title": "Truy cập trang hồ sơ cá nhân (/profile) khi chưa đăng nhập",
+      "type": "negative",
+      "input": {
+        "authenticated": false,
+        "route": "/profile"
+      },
+      "expectedResult": "Không hiển thị form cập nhật hồ sơ; hiển thị thông báo yêu cầu đăng nhập ('Vui lòng đăng nhập') hoặc điều hướng tới trang đăng nhập.",
+      "expectedError": "Vui lòng đăng nhập"
+    },
+    {
+      "id": "FR04-TC13",
+      "title": "Bảo mật Mass Assignment (SEC-06): Tự nâng quyền role thành 'admin' qua PUT /api/users/me",
+      "type": "edge/security",
+      "input": {
+        "authenticated": true,
+        "channel": "api",
+        "method": "PUT",
+        "endpoint": "/api/users/me",
+        "payload": {
+          "name": "Privilege Escalation Test",
+          "phone": "0912345678",
+          "shipping_address": "HCM",
+          "role": "admin"
+        }
+      },
+      "expectedResult": "Hệ thống bỏ qua trường 'role' hoặc trả về lỗi 400/403; kiểm tra lại qua GET /api/users/me thì thuộc tính role của tài khoản vẫn phải là 'user'.",
+      "expectedError": "Không được phép thay đổi thuộc tính role"
+    },
+    {
+      "id": "FR04-TC14",
+      "title": "Bảo mật Stored XSS (SEC-04): Chèn mã HTML/JS vào trường Họ Tên",
+      "type": "edge/security",
+      "input": {
+        "authenticated": true,
+        "name": "<img src=x onerror=\"window.__xssTriggered=true\">",
+        "phone": "0912345678",
+        "shipping_address": "123 Le Loi"
+      },
+      "expectedResult": "Nếu hệ thống cho phép lưu chuỗi ký tự đặc biệt thì khi hiển thị trên Header ('Chào, ...') và trang Profile phải escape HTML dạng văn bản thuần, không render thẻ <img> và không thực thi JavaScript (window.__xssTriggered phải là undefined).",
+      "expectedError": "Không được phép thực thi mã HTML/JavaScript từ dữ liệu người dùng"
+    },
+    {
+      "id": "FR04-TC15",
+      "title": "Bảo mật xác thực API (SEC-02): Gọi PUT /api/users/me không có JWT token hoặc token giả mạo",
+      "type": "edge/security",
+      "input": {
+        "authenticated": false,
+        "channel": "api",
+        "method": "PUT",
+        "endpoint": "/api/users/me",
+        "headers": {
+          "Authorization": "Bearer invalid.jwt.token"
+        },
+        "payload": {
+          "name": "Unauthorized Update",
+          "phone": "0912345678",
+          "shipping_address": "Unknown"
+        }
+      },
+      "expectedResult": "API từ chối yêu cầu với mã trạng thái 401 Unauthorized (khi thiếu token) hoặc 403 Forbidden (khi token không hợp lệ) và không thay đổi dữ liệu người dùng.",
+      "expectedError": "Unauthorized / Forbidden"
+    },
+    {
+      "id": "FR04-TC16",
+      "title": "Bảo mật toàn vẹn dữ liệu: Cố gắng thay đổi email hoặc nhắm tới id người dùng khác qua PUT /api/users/me",
+      "type": "edge/security",
+      "input": {
+        "authenticated": true,
+        "channel": "api",
+        "method": "PUT",
+        "endpoint": "/api/users/me",
+        "payload": {
+          "id": 1,
+          "email": "hacked@eshop.com",
+          "name": "Tampered User",
+          "phone": "0912345678",
+          "shipping_address": "HCM"
+        }
+      },
+      "expectedResult": "Email của tài khoản đang đăng nhập giữ nguyên ('test@eshop.com'), chỉ hồ sơ của chính user trong JWT token được xử lý, tài khoản id=1 (admin@eshop.com) hoàn toàn không bị ảnh hưởng."
+    }
+  ]
+}
