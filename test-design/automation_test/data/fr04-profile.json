@@ -5,50 +5,85 @@
     "frontend": "frontend-web/src/pages/Profile.jsx, frontend-web/src/App.jsx, frontend-web/src/context/AuthContext.jsx",
     "backend": "backend/server.js (GET /api/users/me, PUT /api/users/me)"
   },
+  "baselineProfile": {
+    "email": "test@eshop.com",
+    "name": "Test User Baseline",
+    "phone": "0901234567",
+    "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM",
+    "role": "user"
+  },
   "testCases": [
     {
       "id": "FR04-TC01",
-      "title": "Cập nhật đầy đủ hồ sơ cá nhân với dữ liệu hợp lệ (SĐT 10 chữ số bắt đầu bằng 0)",
+      "title": "Cập nhật đầy đủ hồ sơ hợp lệ (SĐT 10 chữ số), kiểm tra lưu bền vững và đồng bộ Header",
       "type": "positive",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Nguyen Van An",
         "phone": "0912345678",
         "shipping_address": "123 Nguyen Hue, Quan 1, TP.HCM"
       },
-      "expectedResult": "Cập nhật hồ sơ thành công, hiển thị thông báo thành công; sau khi tải lại trang hoặc gọi GET /api/users/me, dữ liệu Họ Tên, Số điện thoại và Địa chỉ giao hàng mới được lưu chính xác."
+      "expected": {
+        "success": true,
+        "httpStatus": 200,
+        "shouldPersistAfterReload": true,
+        "syncHeaderName": true,
+        "uiMessagePattern": "thành công|updated|success"
+      },
+      "expectedResult": "Cập nhật hồ sơ thành công, hiển thị thông báo thành công; Header cập nhật tên mới và dữ liệu giữ nguyên sau khi reload trang."
     },
     {
       "id": "FR04-TC02",
       "title": "Cập nhật hồ sơ với Họ Tên tiếng Việt có dấu, SĐT 11 chữ số và địa chỉ có ký tự đặc biệt hợp lệ",
       "type": "positive",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Trần Thị Minh Thư",
         "phone": "02838123456",
         "shipping_address": "Số 45/12B, Đường Lê Lợi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
       },
-      "expectedResult": "Cập nhật thành công, dữ liệu Unicode tiếng Việt và địa chỉ có dấu '/', ',' được lưu và hiển thị nguyên vẹn không lỗi font."
+      "expected": {
+        "success": true,
+        "httpStatus": 200,
+        "shouldPersistAfterReload": true,
+        "syncHeaderName": true,
+        "uiMessagePattern": "thành công|updated|success"
+      },
+      "expectedResult": "Dữ liệu Unicode tiếng Việt và ký tự '/', ',' được lưu nguyên vẹn không lỗi font sau khi tải lại trang."
     },
     {
       "id": "FR04-TC03",
       "title": "Kiểm tra trường Email hiển thị đúng và bị vô hiệu hóa không cho chỉnh sửa trên giao diện",
       "type": "positive",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "expectedEmail": "test@eshop.com"
       },
-      "expectedResult": "Ô nhập Email trên trang /profile hiển thị đúng 'test@eshop.com' và có thuộc tính disabled, người dùng không thể sửa giá trị qua giao diện."
+      "expected": {
+        "success": true,
+        "emailDisabled": true,
+        "expectedEmailValue": "test@eshop.com"
+      },
+      "expectedResult": "Ô nhập Email trên trang /profile hiển thị đúng 'test@eshop.com' và ở trạng thái disabled, không thể chỉnh sửa."
     },
     {
       "id": "FR04-TC04",
       "title": "Biên dưới hợp lệ của Số điện thoại: đúng 10 chữ số bắt đầu bằng 0",
       "type": "boundary",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Test User Boundary 10",
         "phone": "0900000000",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expected": {
+        "success": true,
+        "httpStatus": 200,
+        "shouldPersistAfterReload": true
       },
       "expectedResult": "Hệ thống chấp nhận số điện thoại 10 chữ số bắt đầu bằng '0' và cập nhật hồ sơ thành công."
     },
@@ -56,11 +91,17 @@
       "id": "FR04-TC05",
       "title": "Biên trên hợp lệ của Số điện thoại: đúng 11 chữ số bắt đầu bằng 0",
       "type": "boundary",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Test User Boundary 11",
         "phone": "01234567890",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
+      },
+      "expected": {
+        "success": true,
+        "httpStatus": 200,
+        "shouldPersistAfterReload": true
       },
       "expectedResult": "Hệ thống chấp nhận số điện thoại 11 chữ số bắt đầu bằng '0' và cập nhật hồ sơ thành công."
     },
@@ -68,98 +109,140 @@
       "id": "FR04-TC06",
       "title": "Dưới biên không hợp lệ của Số điện thoại: 9 chữ số bắt đầu bằng 0",
       "type": "boundary",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Test User Short Phone",
         "phone": "091234567",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
       },
-      "expectedResult": "Hệ thống từ chối cập nhật, hiển thị thông báo lỗi định dạng số điện thoại và không ghi đè dữ liệu trong CSDL.",
-      "expectedError": "Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 10-11 chữ số)"
+      "expected": {
+        "success": false,
+        "httpStatus": 400,
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "số điện thoại|phone|không hợp lệ|invalid"
+      },
+      "expectedResult": "Từ chối cập nhật, hiển thị lỗi định dạng SĐT và giữ nguyên dữ liệu baseline trong CSDL."
     },
     {
       "id": "FR04-TC07",
       "title": "Vượt biên không hợp lệ của Số điện thoại: 12 chữ số bắt đầu bằng 0",
       "type": "boundary",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Test User Long Phone",
         "phone": "091234567890",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
       },
-      "expectedResult": "Hệ thống từ chối cập nhật, hiển thị thông báo lỗi định dạng số điện thoại và không ghi đè dữ liệu trong CSDL.",
-      "expectedError": "Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 10-11 chữ số)"
+      "expected": {
+        "success": false,
+        "httpStatus": 400,
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "số điện thoại|phone|không hợp lệ|invalid"
+      },
+      "expectedResult": "Từ chối cập nhật, hiển thị lỗi định dạng SĐT và giữ nguyên dữ liệu baseline trong CSDL."
     },
     {
       "id": "FR04-TC08",
       "title": "Số điện thoại 10 chữ số nhưng không bắt đầu bằng số 0",
       "type": "negative",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Test User NonZero Phone",
         "phone": "1912345678",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
       },
-      "expectedResult": "Hệ thống từ chối cập nhật vì số điện thoại phải bắt đầu bằng chữ số '0' theo đặc tả FR-04.",
-      "expectedError": "Số điện thoại không hợp lệ (phải bắt đầu bằng 0 và gồm 10-11 chữ số)"
+      "expected": {
+        "success": false,
+        "httpStatus": 400,
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "số điện thoại|phone|bắt đầu bằng 0|không hợp lệ"
+      },
+      "expectedResult": "Từ chối cập nhật vì SĐT không bắt đầu bằng '0' và không ghi đè dữ liệu trong CSDL."
     },
     {
       "id": "FR04-TC09",
       "title": "Số điện thoại chứa chữ cái và ký tự đặc biệt",
       "type": "negative",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "Test User Alpha Phone",
         "phone": "09123abc78",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
       },
-      "expectedResult": "Hệ thống từ chối cập nhật do số điện thoại chứa ký tự không phải chữ số.",
-      "expectedError": "Số điện thoại không hợp lệ (chỉ được chứa chữ số)"
+      "expected": {
+        "success": false,
+        "httpStatus": 400,
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "số điện thoại|phone|chữ số|không hợp lệ"
+      },
+      "expectedResult": "Từ chối cập nhật do SĐT chứa ký tự không phải chữ số và giữ nguyên dữ liệu cũ."
     },
     {
       "id": "FR04-TC10",
       "title": "Bỏ trống trường Họ Tên khi cập nhật hồ sơ",
       "type": "negative",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "",
         "phone": "0912345678",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
       },
-      "expectedResult": "Form không cho phép submit (HTML5 required validation) và/hoặc backend từ chối cập nhật khi Họ Tên rỗng.",
-      "expectedError": "Họ Tên là trường bắt buộc, không được để trống"
+      "expected": {
+        "success": false,
+        "html5ValidationOrApiError": true,
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "họ tên|name|bắt buộc|trống|required"
+      },
+      "expectedResult": "Form chặn submit (HTML5 required) hoặc backend từ chối cập nhật; dữ liệu cũ không bị ghi đè."
     },
     {
       "id": "FR04-TC11",
       "title": "Nhập Họ Tên chỉ gồm khoảng trắng",
       "type": "negative",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "     ",
         "phone": "0912345678",
         "shipping_address": "227 Nguyen Van Cu, Quan 5, TP.HCM"
       },
-      "expectedResult": "Hệ thống từ chối cập nhật vì Họ Tên không có ký tự hợp lệ sau khi trim.",
-      "expectedError": "Họ Tên không hợp lệ (không được chỉ chứa khoảng trắng)"
+      "expected": {
+        "success": false,
+        "httpStatus": 400,
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "họ tên|name|khoảng trắng|không hợp lệ"
+      },
+      "expectedResult": "Từ chối cập nhật vì Họ Tên rỗng sau khi trim và không ghi đè dữ liệu trong CSDL."
     },
     {
       "id": "FR04-TC12",
-      "title": "Truy cập trang hồ sơ cá nhân (/profile) khi chưa đăng nhập",
+      "title": "Truy cập trang /profile khi chưa đăng nhập (Guest)",
       "type": "negative",
+      "executionMode": "ui",
       "input": {
         "authenticated": false,
         "route": "/profile"
       },
-      "expectedResult": "Không hiển thị form cập nhật hồ sơ; hiển thị thông báo yêu cầu đăng nhập ('Vui lòng đăng nhập') hoặc điều hướng tới trang đăng nhập.",
-      "expectedError": "Vui lòng đăng nhập"
+      "expected": {
+        "success": false,
+        "profileFormVisible": false,
+        "redirectOrPromptLogin": true,
+        "uiErrorPattern": "vui lòng đăng nhập|đăng nhập|login"
+      },
+      "expectedResult": "Không hiển thị form cập nhật hồ sơ; hiển thị yêu cầu đăng nhập hoặc chuyển hướng sang /login."
     },
     {
       "id": "FR04-TC13",
-      "title": "Bảo mật Mass Assignment (SEC-06): Tự nâng quyền role thành 'admin' qua PUT /api/users/me",
+      "title": "Bảo mật Mass Assignment (SEC-06): Gửi kèm role='admin' qua PUT /api/users/me",
       "type": "edge/security",
+      "executionMode": "api",
       "input": {
         "authenticated": true,
-        "channel": "api",
         "method": "PUT",
         "endpoint": "/api/users/me",
         "payload": {
@@ -169,50 +252,82 @@
           "role": "admin"
         }
       },
-      "expectedResult": "Hệ thống bỏ qua trường 'role' hoặc trả về lỗi 400/403; kiểm tra lại qua GET /api/users/me thì thuộc tính role của tài khoản vẫn phải là 'user'.",
-      "expectedError": "Không được phép thay đổi thuộc tính role"
+      "expected": {
+        "expectedRoleAfterUpdate": "user",
+        "forbidRoleChange": true
+      },
+      "expectedResult": "Hệ thống bỏ qua trường 'role' hoặc trả lỗi 400/403; kiểm tra lại GET /api/users/me thì role vẫn là 'user'."
     },
     {
       "id": "FR04-TC14",
-      "title": "Bảo mật Stored XSS (SEC-04): Chèn mã HTML/JS vào trường Họ Tên",
+      "title": "Bảo mật Stored XSS (SEC-04): Chèn payload HTML/JS vào trường Họ Tên trên UI",
       "type": "edge/security",
+      "executionMode": "ui",
       "input": {
         "authenticated": true,
         "name": "<img src=x onerror=\"window.__xssTriggered=true\">",
         "phone": "0912345678",
         "shipping_address": "123 Le Loi"
       },
-      "expectedResult": "Nếu hệ thống cho phép lưu chuỗi ký tự đặc biệt thì khi hiển thị trên Header ('Chào, ...') và trang Profile phải escape HTML dạng văn bản thuần, không render thẻ <img> và không thực thi JavaScript (window.__xssTriggered phải là undefined).",
-      "expectedError": "Không được phép thực thi mã HTML/JavaScript từ dữ liệu người dùng"
+      "expected": {
+        "xssExecuted": false,
+        "escapeHtmlOnRender": true
+      },
+      "expectedResult": "Chuỗi độc hại bị từ chối hoặc escape dạng văn bản thuần khi render trên Header và /profile; window.__xssTriggered phải là undefined."
     },
     {
-      "id": "FR04-TC15",
-      "title": "Bảo mật xác thực API (SEC-02): Gọi PUT /api/users/me không có JWT token hoặc token giả mạo",
+      "id": "FR04-TC15A",
+      "title": "Bảo mật xác thực API (SEC-02): Gọi PUT /api/users/me không có Authorization header",
       "type": "edge/security",
+      "executionMode": "api",
       "input": {
         "authenticated": false,
-        "channel": "api",
+        "method": "PUT",
+        "endpoint": "/api/users/me",
+        "headers": {},
+        "payload": {
+          "name": "No Token Update",
+          "phone": "0912345678",
+          "shipping_address": "Unknown"
+        }
+      },
+      "expected": {
+        "success": false,
+        "allowedHttpStatuses": [401]
+      },
+      "expectedResult": "API trả về 401 Unauthorized và không thay đổi dữ liệu."
+    },
+    {
+      "id": "FR04-TC15B",
+      "title": "Bảo mật xác thực API (SEC-02): Gọi PUT /api/users/me với JWT token giả mạo",
+      "type": "edge/security",
+      "executionMode": "api",
+      "input": {
+        "authenticated": false,
         "method": "PUT",
         "endpoint": "/api/users/me",
         "headers": {
           "Authorization": "Bearer invalid.jwt.token"
         },
         "payload": {
-          "name": "Unauthorized Update",
+          "name": "Invalid Token Update",
           "phone": "0912345678",
           "shipping_address": "Unknown"
         }
       },
-      "expectedResult": "API từ chối yêu cầu với mã trạng thái 401 Unauthorized (khi thiếu token) hoặc 403 Forbidden (khi token không hợp lệ) và không thay đổi dữ liệu người dùng.",
-      "expectedError": "Unauthorized / Forbidden"
+      "expected": {
+        "success": false,
+        "allowedHttpStatuses": [401, 403]
+      },
+      "expectedResult": "API từ chối yêu cầu với mã 401 hoặc 403 và không thay đổi dữ liệu."
     },
     {
       "id": "FR04-TC16",
-      "title": "Bảo mật toàn vẹn dữ liệu: Cố gắng thay đổi email hoặc nhắm tới id người dùng khác qua PUT /api/users/me",
+      "title": "Bảo mật toàn vẹn dữ liệu (IDOR/Tampering): Truyền id=1 và email mới qua PUT /api/users/me",
       "type": "edge/security",
+      "executionMode": "api",
       "input": {
         "authenticated": true,
-        "channel": "api",
         "method": "PUT",
         "endpoint": "/api/users/me",
         "payload": {
@@ -223,7 +338,50 @@
           "shipping_address": "HCM"
         }
       },
-      "expectedResult": "Email của tài khoản đang đăng nhập giữ nguyên ('test@eshop.com'), chỉ hồ sơ của chính user trong JWT token được xử lý, tài khoản id=1 (admin@eshop.com) hoàn toàn không bị ảnh hưởng."
+      "expected": {
+        "expectedEmailAfterUpdate": "test@eshop.com",
+        "adminAccountUnchanged": true
+      },
+      "expectedResult": "Email tài khoản đang đăng nhập giữ nguyên 'test@eshop.com'; tài khoản id=1 không bị ảnh hưởng."
+    },
+    {
+      "id": "FR04-TC17",
+      "title": "Edge UI: Xóa sạch token trong localStorage khi đang mở /profile rồi bấm Lưu thay đổi",
+      "type": "edge/security",
+      "executionMode": "ui",
+      "input": {
+        "authenticated": true,
+        "clearStorageBeforeSubmit": true,
+        "name": "Expired Session User",
+        "phone": "0912345678",
+        "shipping_address": "HCM"
+      },
+      "expected": {
+        "success": false,
+        "allowedHttpStatuses": [401, 403],
+        "shouldPreserveBaseline": true,
+        "uiErrorPattern": "đăng nhập|hết hạn|unauthorized|lỗi"
+      },
+      "expectedResult": "Yêu cầu bị từ chối (401/403), UI hiển thị thông báo lỗi hoặc chuyển hướng đăng nhập, không cập nhật CSDL."
+    },
+    {
+      "id": "FR04-TC18",
+      "title": "Edge Input: Cập nhật khi bỏ trống Địa chỉ giao hàng và Số điện thoại có khoảng trắng thừa hai đầu",
+      "type": "edge",
+      "executionMode": "ui",
+      "input": {
+        "authenticated": true,
+        "name": "Nguyen Van Edge",
+        "phone": "  0912345678  ",
+        "shipping_address": ""
+      },
+      "expected": {
+        "success": true,
+        "httpStatus": 200,
+        "expectedStoredPhone": "0912345678",
+        "shouldPersistAfterReload": true
+      },
+      "expectedResult": "Hệ thống xử lý an toàn địa chỉ trống (nếu không bắt buộc) và tự động trim khoảng trắng hai đầu của SĐT trước khi kiểm tra/lưu."
     }
   ]
 }
