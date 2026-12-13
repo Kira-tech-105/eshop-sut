@@ -1,5 +1,21 @@
-import { APIRequestContext, expect } from '@playwright/test';
+import { APIRequestContext, APIResponse, expect } from '@playwright/test';
 import { SUT_URLS } from './env';
+
+export type OrderStatus = 'pending' | 'confirmed' | 'shipping' | 'delivered' | 'canceled';
+
+export interface OrderRecord {
+  id: number;
+  user_id: number;
+  total_amount: number;
+  status: OrderStatus;
+  shipping_address: string;
+  created_at: string;
+}
+
+export interface SeedOrderInput {
+  total_amount?: number;
+  shipping_address?: string;
+}
 
 export interface UserProfile {
   id: number;
@@ -91,4 +107,82 @@ export async function deleteUserAsAdmin(
   await request.delete(`${SUT_URLS.api}/api/admin/users/${userId}`, {
     headers: { Authorization: `Bearer ${adminToken}` },
   });
+}
+
+export async function createOrderViaApi(
+  request: APIRequestContext,
+  userToken: string,
+  options: SeedOrderInput = {},
+): Promise<number> {
+  const res = await request.post(`${SUT_URLS.api}/api/checkout`, {
+    headers: { Authorization: `Bearer ${userToken}` },
+    data: {
+      total_amount: options.total_amount ?? 500_000,
+      shipping_address: options.shipping_address ?? '227 Nguyen Van Cu, Quan 5, TP.HCM',
+    },
+  });
+  expect(res.ok(), `POST /api/checkout failed: status ${res.status()}`).toBeTruthy();
+  const body = await res.json();
+  expect(body.orderId, 'Checkout response must return orderId').toBeTruthy();
+  return body.orderId as number;
+}
+
+export async function getOrderById(
+  request: APIRequestContext,
+  orderId: number,
+): Promise<OrderRecord> {
+  const res = await request.get(`${SUT_URLS.api}/api/orders/${orderId}`);
+  expect(res.ok(), `GET /api/orders/${orderId} failed: status ${res.status()}`).toBeTruthy();
+  return res.json();
+}
+
+export async function updateOrderStatusAsAdmin(
+  request: APIRequestContext,
+  adminToken: string,
+  orderId: number,
+  status: string,
+): Promise<APIResponse> {
+  return request.put(`${SUT_URLS.api}/api/admin/orders/${orderId}/status`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+    data: { status },
+  });
+}
+
+export async function cancelOrderAsUser(
+  request: APIRequestContext,
+  userToken: string,
+  orderId: number,
+): Promise<APIResponse> {
+  return request.put(`${SUT_URLS.api}/api/orders/${orderId}/cancel`, {
+    headers: { Authorization: `Bearer ${userToken}` },
+    data: {},
+  });
+}
+
+export async function createOrderInStatus(
+  request: APIRequestContext,
+  userToken: string,
+  adminToken: string,
+  targetStatus: OrderStatus,
+  options: SeedOrderInput = {},
+): Promise<number> {
+  const orderId = await createOrderViaApi(request, userToken, options);
+
+  const transitionPaths: Record<OrderStatus, OrderStatus[]> = {
+    pending: [],
+    confirmed: ['confirmed'],
+    shipping: ['confirmed', 'shipping'],
+    delivered: ['confirmed', 'shipping', 'delivered'],
+    canceled: ['canceled'],
+  };
+
+  for (const nextStatus of transitionPaths[targetStatus]) {
+    const res = await updateOrderStatusAsAdmin(request, adminToken, orderId, nextStatus);
+    expect(
+      res.ok(),
+      `Failed seeding order #${orderId} -> ${nextStatus}: status ${res.status()}`,
+    ).toBeTruthy();
+  }
+
+  return orderId;
 }
