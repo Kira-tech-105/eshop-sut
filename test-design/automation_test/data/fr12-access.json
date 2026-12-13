@@ -1,0 +1,317 @@
+{
+  "feature": "FR-12: Kiểm soát truy cập (Access Control)",
+  "source": {
+    "spec": "README.md (FR-12, SEC-02, SEC-03)",
+    "frontendAdmin": "frontend-admin/src/App.jsx",
+    "backend": "backend/server.js (authenticateToken, /api/admin/*, /api/products, /api/categories, /api/coupons)"
+  },
+  "accounts": {
+    "admin": {
+      "email": "admin@eshop.com",
+      "password": "Admin123!",
+      "role": "admin"
+    },
+    "user": {
+      "email": "test@eshop.com",
+      "password": "Test1234!",
+      "role": "user"
+    }
+  },
+  "testCases": [
+    {
+      "id": "FR12-TC01",
+      "title": "UI Access Control: Truy cập Web Admin khi chưa đăng nhập",
+      "type": "ui-access",
+      "input": {
+        "group": "frontend-admin",
+        "tokenType": "none",
+        "url": "http://localhost:5174"
+      },
+      "expectedResult": "Trang Web Admin hiển thị màn hình 'Admin Login' (input Email, Password, nút Login), không hiển thị thanh điều hướng 'EShop Admin' hay bất kỳ tab quản trị nào.",
+      "expectedError": "Yêu cầu đăng nhập Admin"
+    },
+    {
+      "id": "FR12-TC02",
+      "title": "UI Access Control: Đăng nhập Web Admin bằng tài khoản user thường (test@eshop.com)",
+      "type": "ui-access",
+      "input": {
+        "group": "frontend-admin",
+        "tokenType": "user",
+        "email": "test@eshop.com",
+        "password": "Test1234!"
+      },
+      "expectedResult": "Hệ thống từ chối đăng nhập, hiển thị cảnh báo 'Bạn không phải là admin!', không lưu 'adminToken' trong localStorage và giữ nguyên màn hình 'Admin Login'.",
+      "expectedError": "Bạn không phải là admin!"
+    },
+    {
+      "id": "FR12-TC03",
+      "title": "UI Access Control: Đăng nhập Web Admin thành công bằng tài khoản Admin (admin@eshop.com)",
+      "type": "ui-access",
+      "input": {
+        "group": "frontend-admin",
+        "tokenType": "admin",
+        "email": "admin@eshop.com",
+        "password": "Admin123!"
+      },
+      "expectedResult": "Đăng nhập thành công, lưu 'adminToken' trong localStorage, hiển thị giao diện 'EShop Admin' cùng Dashboard và đầy đủ các tab: Danh mục, Sản phẩm, Mã Giảm Giá, Đơn hàng, Người dùng."
+    },
+    {
+      "id": "FR12-TC04",
+      "title": "UI Access Control: Tiêm token giả/hỏng vào localStorage.adminToken rồi tải lại Web Admin",
+      "type": "ui-access",
+      "input": {
+        "group": "frontend-admin",
+        "tokenType": "invalid",
+        "localStorageKey": "adminToken",
+        "localStorageValue": "invalid.malformed.jwt.token"
+      },
+      "expectedResult": "Khi gọi API quản trị bị trả về 403 Forbidden, ứng dụng tự động xóa 'adminToken' và điều hướng về màn hình 'Admin Login'.",
+      "expectedError": "Forbidden"
+    },
+    {
+      "id": "FR12-TC05",
+      "title": "UI Access Control (Security): Tiêm JWT hợp lệ của user thường vào localStorage.adminToken để vượt route guard",
+      "type": "ui-access",
+      "input": {
+        "group": "frontend-admin",
+        "tokenType": "user",
+        "localStorageKey": "adminToken",
+        "injectUserToken": true
+      },
+      "expectedResult": "Hệ thống phải từ chối token có role='user' (API trả về 403 Forbidden), xóa 'adminToken' và buộc quay về màn hình 'Admin Login', không hiển thị dữ liệu Dashboard/Người dùng/Đơn hàng.",
+      "expectedError": "Forbidden (Admin role required)"
+    },
+    {
+      "id": "FR12-TC06",
+      "title": "API Access Control: GET /api/admin/users không có JWT token",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "GET",
+        "endpoint": "/api/admin/users",
+        "tokenType": "none"
+      },
+      "expectedResult": "API từ chối truy cập với mã HTTP 401 Unauthorized và không trả về danh sách người dùng.",
+      "expectedError": "Unauthorized"
+    },
+    {
+      "id": "FR12-TC07",
+      "title": "API Access Control: GET /api/admin/users với JWT token giả/hỏng",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "GET",
+        "endpoint": "/api/admin/users",
+        "tokenType": "invalid",
+        "token": "Bearer forged.invalid.token"
+      },
+      "expectedResult": "API từ chối truy cập với mã HTTP 403 Forbidden và không trả về danh sách người dùng.",
+      "expectedError": "Forbidden"
+    },
+    {
+      "id": "FR12-TC08",
+      "title": "API Access Control: GET /api/admin/users với JWT token của user thường (role='user')",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "GET",
+        "endpoint": "/api/admin/users",
+        "tokenType": "user"
+      },
+      "expectedResult": "API kiểm tra role='admin' trong JWT và từ chối yêu cầu của user thường với mã HTTP 403 Forbidden.",
+      "expectedError": "Forbidden (Admin role required)"
+    },
+    {
+      "id": "FR12-TC09",
+      "title": "API Access Control: GET /api/admin/orders và PUT /api/admin/orders/:id/status với token user thường",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "requests": [
+          { "method": "GET", "endpoint": "/api/admin/orders" },
+          {
+            "method": "PUT",
+            "endpoint": "/api/admin/orders/1/status",
+            "payload": { "status": "confirmed" }
+          }
+        ],
+        "tokenType": "user"
+      },
+      "expectedResult": "Cả 2 endpoint quản trị đơn hàng đều phải từ chối token của user thường với mã HTTP 403 Forbidden.",
+      "expectedError": "Forbidden (Admin role required)"
+    },
+    {
+      "id": "FR12-TC10",
+      "title": "API Access Control: DELETE /api/admin/users/:id với cả 3 loại token không đủ quyền (none, invalid, user)",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "DELETE",
+        "endpoint": "/api/admin/users/9999",
+        "tokenTypes": ["none", "invalid", "user"]
+      },
+      "expectedResult": "Trả về 401 Unauthorized (không token), 403 Forbidden (token giả/hỏng), và 403 Forbidden (token user thường); không thực thi lệnh xóa user.",
+      "expectedError": "Unauthorized / Forbidden"
+    },
+    {
+      "id": "FR12-TC11",
+      "title": "API Access Control: POST /api/products không có JWT token",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "POST",
+        "endpoint": "/api/products",
+        "tokenType": "none",
+        "payload": {
+          "name": "Unauthorized Product",
+          "price": 100000,
+          "description": "Created without token",
+          "imageUrl": "https://placehold.co/300x300",
+          "category_id": 1
+        }
+      },
+      "expectedResult": "API từ chối tạo sản phẩm với mã HTTP 401 Unauthorized và không chèn bản ghi mới vào bảng products.",
+      "expectedError": "Unauthorized"
+    },
+    {
+      "id": "FR12-TC12",
+      "title": "API Access Control: PUT /api/products/:id với JWT token giả/hỏng",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "PUT",
+        "endpoint": "/api/products/1",
+        "tokenType": "invalid",
+        "token": "Bearer broken.token.value",
+        "payload": {
+          "name": "Tampered Product",
+          "price": 1000,
+          "description": "Tampered",
+          "imageUrl": "https://placehold.co/300x300",
+          "category_id": 1
+        }
+      },
+      "expectedResult": "API từ chối cập nhật sản phẩm với mã HTTP 403 Forbidden và không sửa đổi dữ liệu sản phẩm.",
+      "expectedError": "Forbidden"
+    },
+    {
+      "id": "FR12-TC13",
+      "title": "API Access Control: DELETE /api/products/:id với JWT token của user thường (role='user')",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "DELETE",
+        "endpoint": "/api/products/9999",
+        "tokenType": "user"
+      },
+      "expectedResult": "API từ chối xóa sản phẩm với mã HTTP 403 Forbidden vì tài khoản không có role='admin'.",
+      "expectedError": "Forbidden (Admin role required)"
+    },
+    {
+      "id": "FR12-TC14",
+      "title": "API Access Control: POST /api/categories không có token và với token giả/hỏng",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "POST",
+        "endpoint": "/api/categories",
+        "tokenTypes": ["none", "invalid"],
+        "payload": {
+          "name": "Unauthorized Category"
+        }
+      },
+      "expectedResult": "Trả về 401 Unauthorized khi thiếu token và 403 Forbidden khi token giả/hỏng; không tạo danh mục mới.",
+      "expectedError": "Unauthorized / Forbidden"
+    },
+    {
+      "id": "FR12-TC15",
+      "title": "API Access Control: POST/PUT/DELETE /api/categories với token user thường (role='user')",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "requests": [
+          { "method": "POST", "endpoint": "/api/categories", "payload": { "name": "User Created Cat" } },
+          { "method": "PUT", "endpoint": "/api/categories/1", "payload": { "name": "User Edited Cat" } },
+          { "method": "DELETE", "endpoint": "/api/categories/9999" }
+        ],
+        "tokenType": "user"
+      },
+      "expectedResult": "Tất cả các thao tác ghi/sửa/xóa danh mục từ token user thường đều phải bị từ chối với mã HTTP 403 Forbidden.",
+      "expectedError": "Forbidden (Admin role required)"
+    },
+    {
+      "id": "FR12-TC16",
+      "title": "API Access Control: POST /api/admin/coupons không có token và với token giả/hỏng",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "POST",
+        "endpoint": "/api/admin/coupons",
+        "tokenTypes": ["none", "invalid"],
+        "payload": {
+          "code": "UNAUTH50",
+          "type": "fixed",
+          "discount_value": 50000,
+          "min_order_amount": 0,
+          "expired_at": "2099-12-31",
+          "max_uses_per_user": 1
+        }
+      },
+      "expectedResult": "Trả về 401 Unauthorized (không token) và 403 Forbidden (token giả/hỏng); không tạo mã giảm giá mới.",
+      "expectedError": "Unauthorized / Forbidden"
+    },
+    {
+      "id": "FR12-TC17",
+      "title": "API Access Control: POST /api/admin/coupons và DELETE /api/admin/coupons/:id với token user thường",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "requests": [
+          {
+            "method": "POST",
+            "endpoint": "/api/admin/coupons",
+            "payload": {
+              "code": "USERCOUPON99",
+              "type": "fixed",
+              "discount_value": 99000,
+              "min_order_amount": 0,
+              "expired_at": "2099-12-31",
+              "max_uses_per_user": 1
+            }
+          },
+          {
+            "method": "DELETE",
+            "endpoint": "/api/admin/coupons/9999"
+          }
+        ],
+        "tokenType": "user"
+      },
+      "expectedResult": "API từ chối tạo và xóa coupon từ tài khoản role='user' với mã HTTP 403 Forbidden.",
+      "expectedError": "Forbidden (Admin role required)"
+    },
+    {
+      "id": "FR12-TC18",
+      "title": "API Access Control: POST /api/admin/import-products với 3 loại token không đủ quyền (none, invalid, user)",
+      "type": "api-access",
+      "input": {
+        "group": "backend",
+        "method": "POST",
+        "endpoint": "/api/admin/import-products",
+        "tokenTypes": ["none", "invalid", "user"],
+        "payload": {
+          "products": [
+            {
+              "name": "Imported Unauthorized Product",
+              "price": 50000,
+              "description": "Test",
+              "imageUrl": "https://placehold.co/300x300",
+              "category_id": 1
+            }
+          ]
+        }
+      },
+      "expectedResult": "Trả về 401 Unauthorized (none), 403 Forbidden (invalid), và 403 Forbidden (user); không import sản phẩm nào vào CSDL.",
+      "expectedError": "Unauthorized / Forbidden"
+    }
+  ]
+}
