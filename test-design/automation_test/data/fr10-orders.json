@@ -1,0 +1,310 @@
+{
+  "feature": "FR-10: Trạng thái Đơn hàng (Order State Machine)",
+  "source": {
+    "spec": "README.md (FR-10, FR-11, FR-18)",
+    "backend": "backend/server.js (POST /api/checkout, GET /api/orders/my-orders, PUT /api/orders/:id/cancel, GET /api/admin/orders, PUT /api/admin/orders/:id/status)",
+    "frontendWeb": "frontend-web/src/pages/Profile.jsx",
+    "frontendAdmin": "frontend-admin/src/App.jsx"
+  },
+  "statusLabels": {
+    "pending": "Chờ xác nhận",
+    "confirmed": "Đã xác nhận",
+    "shipping": "Đang giao",
+    "delivered": "Đã giao",
+    "canceled": "Đã hủy"
+  },
+  "testCases": [
+    {
+      "id": "FR10-TC01",
+      "title": "Chuyển đổi hợp lệ: Admin xác nhận đơn hàng (pending -> confirmed)",
+      "type": "positive",
+      "input": {
+        "actor": "admin",
+        "channel": "ui+api",
+        "fromStatus": "pending",
+        "toStatus": "confirmed",
+        "adminActionButton": "Xác nhận",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "confirmed"
+        }
+      },
+      "expectedResult": "Đơn hàng chuyển thành công từ 'pending' sang 'confirmed' (HTTP 200). Web Admin hiển thị trạng thái 'Đã xác nhận' cùng các nút hành động 'Giao hàng' và 'Hủy'."
+    },
+    {
+      "id": "FR10-TC02",
+      "title": "Chuyển đổi hợp lệ: Admin giao hàng (confirmed -> shipping)",
+      "type": "positive",
+      "input": {
+        "actor": "admin",
+        "channel": "ui+api",
+        "fromStatus": "confirmed",
+        "toStatus": "shipping",
+        "adminActionButton": "Giao hàng",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "shipping"
+        }
+      },
+      "expectedResult": "Đơn hàng chuyển thành công từ 'confirmed' sang 'shipping' (HTTP 200). Web Admin hiển thị trạng thái 'Đang giao' cùng nút 'Hoàn thành'."
+    },
+    {
+      "id": "FR10-TC03",
+      "title": "Chuyển đổi hợp lệ: Admin hoàn tất giao hàng (shipping -> delivered)",
+      "type": "positive",
+      "input": {
+        "actor": "admin",
+        "channel": "ui+api",
+        "fromStatus": "shipping",
+        "toStatus": "delivered",
+        "adminActionButton": "Hoàn thành",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "delivered"
+        }
+      },
+      "expectedResult": "Đơn hàng chuyển thành công từ 'shipping' sang 'delivered' (HTTP 200). Web Admin hiển thị trạng thái 'Đã giao' (final state) và không còn nút chuyển trạng thái nào."
+    },
+    {
+      "id": "FR10-TC04",
+      "title": "Chuyển đổi hợp lệ: User tự hủy đơn hàng ở trạng thái pending (pending -> canceled)",
+      "type": "positive",
+      "input": {
+        "actor": "user",
+        "channel": "ui+api",
+        "fromStatus": "pending",
+        "toStatus": "canceled",
+        "userActionButton": "Hủy đơn",
+        "endpoint": "PUT /api/orders/:id/cancel"
+      },
+      "expectedResult": "User hủy đơn hàng thành công (HTTP 200). Trạng thái chuyển sang 'canceled' ('Đã hủy') và nút 'Hủy đơn' không còn hiển thị."
+    },
+    {
+      "id": "FR10-TC05",
+      "title": "Chuyển đổi hợp lệ: User tự hủy đơn hàng ở trạng thái confirmed (confirmed -> canceled)",
+      "type": "positive",
+      "input": {
+        "actor": "user",
+        "channel": "ui+api",
+        "fromStatus": "confirmed",
+        "toStatus": "canceled",
+        "userActionButton": "Hủy đơn",
+        "endpoint": "PUT /api/orders/:id/cancel"
+      },
+      "expectedResult": "User hủy đơn hàng thành công (HTTP 200). Trạng thái chuyển sang 'canceled' ('Đã hủy') và nút 'Hủy đơn' biến mất."
+    },
+    {
+      "id": "FR10-TC06",
+      "title": "Chuyển đổi hợp lệ: Admin hủy đơn hàng ở trạng thái pending (pending -> canceled)",
+      "type": "positive",
+      "input": {
+        "actor": "admin",
+        "channel": "ui+api",
+        "fromStatus": "pending",
+        "toStatus": "canceled",
+        "adminActionButton": "Hủy",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "canceled"
+        }
+      },
+      "expectedResult": "Admin hủy đơn hàng thành công (HTTP 200). Trạng thái chuyển sang 'canceled' ('Đã hủy')."
+    },
+    {
+      "id": "FR10-TC07",
+      "title": "Chuyển đổi hợp lệ: Admin hủy đơn hàng ở trạng thái confirmed (confirmed -> canceled)",
+      "type": "positive",
+      "input": {
+        "actor": "admin",
+        "channel": "ui+api",
+        "fromStatus": "confirmed",
+        "toStatus": "canceled",
+        "adminActionButton": "Hủy",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "canceled"
+        }
+      },
+      "expectedResult": "Admin hủy đơn hàng thành công (HTTP 200). Trạng thái chuyển sang 'canceled' ('Đã hủy')."
+    },
+    {
+      "id": "FR10-TC08",
+      "title": "Chuyển đổi không hợp lệ (nhảy cóc): pending -> shipping",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "api",
+        "fromStatus": "pending",
+        "toStatus": "shipping",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "shipping"
+        }
+      },
+      "expectedResult": "API từ chối chuyển đổi với HTTP 400 và giữ nguyên trạng thái 'pending' trong CSDL.",
+      "expectedError": "Invalid state transition from pending to shipping"
+    },
+    {
+      "id": "FR10-TC09",
+      "title": "Chuyển đổi không hợp lệ (nhảy cóc): pending -> delivered",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "api",
+        "fromStatus": "pending",
+        "toStatus": "delivered",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "delivered"
+        }
+      },
+      "expectedResult": "API từ chối chuyển đổi với HTTP 400 và giữ nguyên trạng thái 'pending' trong CSDL.",
+      "expectedError": "Invalid state transition from pending to delivered"
+    },
+    {
+      "id": "FR10-TC10",
+      "title": "Chuyển đổi không hợp lệ (nhảy cóc): confirmed -> delivered",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "api",
+        "fromStatus": "confirmed",
+        "toStatus": "delivered",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "delivered"
+        }
+      },
+      "expectedResult": "API từ chối chuyển đổi với HTTP 400 và giữ nguyên trạng thái 'confirmed' trong CSDL.",
+      "expectedError": "Invalid state transition from confirmed to delivered"
+    },
+    {
+      "id": "FR10-TC11",
+      "title": "Chuyển đổi không hợp lệ (đi ngược): confirmed -> pending",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "api",
+        "fromStatus": "confirmed",
+        "toStatus": "pending",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "pending"
+        }
+      },
+      "expectedResult": "API từ chối chuyển đổi với HTTP 400 và giữ nguyên trạng thái 'confirmed' trong CSDL.",
+      "expectedError": "Invalid state transition from confirmed to pending"
+    },
+    {
+      "id": "FR10-TC12",
+      "title": "Chuyển đổi không hợp lệ (đi ngược): shipping -> confirmed",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "api",
+        "fromStatus": "shipping",
+        "toStatus": "confirmed",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "confirmed"
+        }
+      },
+      "expectedResult": "API từ chối chuyển đổi với HTTP 400 và giữ nguyên trạng thái 'shipping' trong CSDL.",
+      "expectedError": "Invalid state transition from shipping to confirmed"
+    },
+    {
+      "id": "FR10-TC13",
+      "title": "Vi phạm Final State: Rời khỏi trạng thái delivered (delivered -> canceled / shipping)",
+      "type": "negative",
+      "input": {
+        "actor": "admin+user",
+        "channel": "api",
+        "fromStatus": "delivered",
+        "toStatus": "canceled",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "canceled"
+        }
+      },
+      "expectedResult": "Cả Admin API (PUT /api/admin/orders/:id/status) và User API (PUT /api/orders/:id/cancel) đều từ chối với HTTP 400; đơn hàng giữ nguyên trạng thái 'delivered'.",
+      "expectedError": "Invalid state transition from delivered to canceled"
+    },
+    {
+      "id": "FR10-TC14",
+      "title": "Vi phạm Final State: Rời khỏi trạng thái canceled (canceled -> delivered)",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "ui+api",
+        "fromStatus": "canceled",
+        "toStatus": "delivered",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "delivered"
+        }
+      },
+      "expectedResult": "Vì 'canceled' là final state theo FR-10, Web Admin không được hiển thị nút 'Đánh dấu Đã giao' và API phải từ chối với HTTP 400; trạng thái đơn hàng phải giữ nguyên là 'canceled'.",
+      "expectedError": "Invalid state transition from canceled to delivered"
+    },
+    {
+      "id": "FR10-TC15",
+      "title": "Vi phạm quyền hủy đơn: User cố hủy đơn khi đang ở trạng thái shipping (shipping -> canceled)",
+      "type": "negative",
+      "input": {
+        "actor": "user",
+        "channel": "ui+api",
+        "fromStatus": "shipping",
+        "toStatus": "canceled",
+        "endpoint": "PUT /api/orders/:id/cancel"
+      },
+      "expectedResult": "Theo FR-10, khi đơn hàng ở trạng thái 'shipping', User không được phép tự hủy: trang /profile không hiển thị nút 'Hủy đơn' và API PUT /api/orders/:id/cancel phải trả về HTTP 400, giữ nguyên trạng thái 'shipping'.",
+      "expectedError": "Cannot cancel this order."
+    },
+    {
+      "id": "FR10-TC16",
+      "title": "Chuyển đổi không hợp lệ: Admin cố hủy đơn hàng khi đang ở trạng thái shipping (shipping -> canceled)",
+      "type": "negative",
+      "input": {
+        "actor": "admin",
+        "channel": "api",
+        "fromStatus": "shipping",
+        "toStatus": "canceled",
+        "endpoint": "PUT /api/admin/orders/:id/status",
+        "payload": {
+          "status": "canceled"
+        }
+      },
+      "expectedResult": "Theo sơ đồ trạng thái FR-10, từ 'shipping' chỉ được chuyển sang 'delivered'; API từ chối chuyển sang 'canceled' với HTTP 400 và giữ nguyên trạng thái 'shipping'.",
+      "expectedError": "Invalid state transition from shipping to canceled"
+    },
+    {
+      "id": "FR10-TC17",
+      "title": "Đồng bộ hiển thị trạng thái giữa Web Admin và Web User xuyên suốt vòng đời đầy đủ (pending -> confirmed -> shipping -> delivered)",
+      "type": "sync",
+      "input": {
+        "actor": "admin+user",
+        "channel": "ui",
+        "transitions": [
+          { "status": "pending", "expectedLabel": "Chờ xác nhận" },
+          { "status": "confirmed", "expectedLabel": "Đã xác nhận" },
+          { "status": "shipping", "expectedLabel": "Đang giao" },
+          { "status": "delivered", "expectedLabel": "Đã giao" }
+        ]
+      },
+      "expectedResult": "Sau mỗi bước chuyển trạng thái do Admin thực hiện trên Web Admin (http://localhost:5174), khi tải lại trang /profile của User trên Web User (http://localhost:5173), đơn hàng hiển thị chính xác nhãn tiếng Việt tương ứng ('Chờ xác nhận' -> 'Đã xác nhận' -> 'Đang giao' -> 'Đã giao') và màu badge đồng nhất."
+    },
+    {
+      "id": "FR10-TC18",
+      "title": "Đồng bộ hiển thị trạng thái khi User hủy đơn trên Web User (pending -> canceled) và kiểm tra trên Web Admin",
+      "type": "sync",
+      "input": {
+        "actor": "user+admin",
+        "channel": "ui",
+        "fromStatus": "pending",
+        "toStatus": "canceled",
+        "expectedLabel": "Đã hủy"
+      },
+      "expectedResult": "Sau khi User nhấn 'Hủy đơn' trên Web User (/profile), trạng thái trên Web User chuyển sang 'Đã hủy'. Khi Admin tải lại tab 'Đơn hàng' trên Web Admin (http://localhost:5174), đơn hàng hiển thị đồng bộ nhãn 'Đã hủy' (badge màu đỏ) và không còn các nút 'Xác nhận'/'Giao hàng'/'Hủy'."
+    }
+  ]
+}
