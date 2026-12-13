@@ -240,7 +240,9 @@ test.describe('FR-04: Quản lý hồ sơ cá nhân (Data-Driven)', () => {
         await page.evaluate(() => localStorage.clear());
       }
 
-      const dialogMessage = await profilePage.submitAndCaptureDialog();
+      const dialogWaitMs =
+        tc.expected.html5ValidationOrApiError && tc.input.name === '' ? 1000 : 4000;
+      const dialogMessage = await profilePage.submitAndCaptureDialog(dialogWaitMs);
 
       if (tc.expected.success) {
         const successRegex = new RegExp(tc.expected.uiMessagePattern ?? 'thành công', 'i');

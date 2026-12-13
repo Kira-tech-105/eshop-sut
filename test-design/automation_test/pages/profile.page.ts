@@ -22,12 +22,12 @@ export class ProfilePage {
     this.heading = page.getByRole('heading', { name: 'Hồ sơ của bạn' });
     this.unauthenticatedNotice = page.getByText('Vui lòng đăng nhập');
 
-    // Profile.jsx labels are not bound with htmlFor, so scope textbox lookup by label container
+    // Profile.jsx labels are not bound with htmlFor, so scope textbox lookup to direct form field containers
     this.emailInput = page
-      .locator('div', { has: page.getByText('Email (Không đổi)', { exact: true }) })
+      .locator('form > div', { has: page.getByText('Email (Không đổi)', { exact: true }) })
       .getByRole('textbox');
     this.nameInput = page
-      .locator('div', { has: page.getByText('Họ Tên', { exact: true }) })
+      .locator('form > div', { has: page.getByText('Họ Tên', { exact: true }) })
       .getByRole('textbox');
     this.phoneInput = page.getByPlaceholder('VD: 0912345678');
     this.shippingAddressInput = page.getByPlaceholder('Nhập địa chỉ của bạn');
@@ -45,7 +45,7 @@ export class ProfilePage {
     await this.shippingAddressInput.fill(data.shippingAddress);
   }
 
-  async submitAndCaptureDialog(waitMs = 2000): Promise<string | null> {
+  async submitAndCaptureDialog(waitMs = 4000): Promise<string | null> {
     let dialogMessage: string | null = null;
     const dialogPromise = this.page
       .waitForEvent('dialog', { timeout: waitMs })

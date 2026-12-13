@@ -10,10 +10,10 @@ export class LoginPage {
   constructor(page: Page) {
     this.page = page;
     this.usernameInput = page
-      .locator('div', { has: page.getByText('Username', { exact: true }) })
+      .locator('form > div', { has: page.getByText('Username', { exact: true }) })
       .getByRole('textbox');
     this.passwordInput = page
-      .locator('div', { has: page.getByText('Mật khẩu', { exact: true }) })
+      .locator('form > div', { has: page.getByText('Mật khẩu', { exact: true }) })
       .getByRole('textbox');
     this.signInButton = page.getByRole('button', { name: 'Sign In' });
     this.errorBanner = page.getByText('Đăng nhập thất bại');
