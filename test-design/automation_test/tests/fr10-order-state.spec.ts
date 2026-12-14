@@ -122,8 +122,12 @@ test.describe('FR-10: Trạng thái Đơn hàng (Data-Driven Order State Machine
           expect(res.status(), `Unexpected HTTP status for ${tc.id}`).toBe(tc.expected.httpStatus);
         }
 
-        if (tc.expectedError && res.status() >= 400 && body.error) {
-          expect(body.error.toLowerCase()).toContain(
+        if (tc.expectedError && res.status() >= 400) {
+          expect(
+            body.error,
+            `Expected error message in response body for ${tc.id}`,
+          ).toBeTruthy();
+          expect(body.error!.toLowerCase()).toContain(
             tc.expectedError.toLowerCase().includes('invalid status')
               ? 'invalid'
               : tc.expectedError.toLowerCase(),
