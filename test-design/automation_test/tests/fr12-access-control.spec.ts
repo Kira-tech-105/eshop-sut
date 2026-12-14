@@ -2,7 +2,7 @@ import { test, expect, APIRequestContext, APIResponse } from '@playwright/test';
 import fr12Dataset from '../data/fr12-access.json';
 import { AdminLoginPage } from '../pages/admin-login.page';
 import { SUT_URLS } from '../utils/env';
-import { loginViaApi } from '../utils/api-helper';
+import { createOrderViaApi, loginViaApi } from '../utils/api-helper';
 
 interface Fr12Expected {
   loginFormVisible?: boolean;
@@ -221,6 +221,7 @@ test.describe('FR-12: Kiểm soát truy cập (Data-Driven UI & API Access Contr
 
       // Build Authorization header for the requested tokenType
       const headers: Record<string, string> = {};
+      let userTokenForOrder: string | null = null;
       if (tc.input.tokenType === 'invalid') {
         headers.Authorization = tc.input.token ?? defaultInvalidToken;
       } else if (tc.input.tokenType === 'user') {
@@ -229,14 +230,24 @@ test.describe('FR-12: Kiểm soát truy cập (Data-Driven UI & API Access Contr
           accounts.user.email,
           accounts.user.password,
         );
+        userTokenForOrder = userToken;
         headers.Authorization = `Bearer ${userToken}`;
+      }
+
+      // For PUT /api/admin/orders/:id/status, seed a fresh pending order so Chrome/Edge/Firefox
+      // never collide on a previously mutated order #1 if the SUT lacks admin role checks
+      let requestUrl = fullUrl;
+      if (method === 'PUT' && /^\/api\/admin\/orders\/\d+\/status$/.test(endpoint)) {
+        const seedToken = userTokenForOrder ?? adminToken;
+        const freshOrderId = await createOrderViaApi(request, seedToken);
+        requestUrl = `${SUT_URLS.api}/api/admin/orders/${freshOrderId}/status`;
       }
 
       let res: APIResponse | null = null;
       let body: Record<string, unknown> = {};
 
       try {
-        res = await sendApiRequest(request, method, fullUrl, headers, tc.input.payload);
+        res = await sendApiRequest(request, method, requestUrl, headers, tc.input.payload);
         body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
         expect(
